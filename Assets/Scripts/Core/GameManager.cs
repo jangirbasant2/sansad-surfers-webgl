@@ -1,0 +1,406 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using SansadSurfers.Audio;
+using SansadSurfers.Player;
+using SansadSurfers.UI;
+using SansadSurfers.World;
+
+namespace SansadSurfers.Core
+{
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        [Header("Scene Wiring")]
+        public RunnerController runner;
+        public RunnerInput runnerInput;
+        public GuardChaser guardChaser;
+        public TrackGenerator trackGenerator;
+        public CameraRigController cameraRig;
+        public VfxPool vfxPool;
+        public CurvedWorldController curvedWorld;
+        public GameUIManager uiManager;
+        public AudioManager audioManager;
+
+        [Header("Playable Character Prefabs")]
+        public GameObject[] characterPrefabs; // Indexed by CharacterId
+
+        [Header("Power-up Durations & Shield")]
+        public float voteMagnetDuration = 10f;
+        public float pushpakKettleDuration = 8f;
+        public float jumlaSpringsDuration = 10f;
+        public float exitPoll2xDuration = 12f;
+        public float flyingAutoDuration = 12f;
+        public float flyingAutoCooldown = 18f;
+
+        public GameState State { get; private set; } = GameState.Title;
+        public int RunScore { get; private set; }
+        public int RunCoins { get; private set; }
+        public int CoinCombo { get; private set; }
+        public float MagnetTimer { get; private set; }
+        public float KettleTimer { get; private set; }
+        public float SpringsTimer { get; private set; }
+        public float MultiplierTimer { get; private set; }
+        public float AutoShieldTimer { get; private set; }
+        public float AutoCooldownTimer { get; private set; }
+        public int ActiveMultiplier => MultiplierTimer > 0f ? 2 : 1;
+        public string LastHeadline { get; private set; }
+        public bool IsNewHighScoreThisRun { get; private set; }
+
+        public event Action<GameState> StateChanged;
+
+        private GameObject _activeCharInstance;
+        private int _loadedCharIndex = -1;
+        private float _comboResetTimer;
+        private float _hitStopTimer;
+        private float _rawScoreAccum;
+        private float _ambientEggTimer = 14f;
+
+        private static readonly string[] RandomJumlaHeadlines = new[]
+        {
+            "EXIT POLL ALERT: Projections confirm you were 100% about to beat your high score — margin of error: 1 train!",
+            "BREAKING: Sources say Chai Bhaiya demands compensation after Flying Auto-Rickshaw hovered over Vande Bharat!",
+            "SANSAD EXPRESS: Hawaldar Whistle awarded 'Fastest Waddle of the Year' after dramatic platform sprint!",
+            "AAJ KA MUDDA: Stray cow spotted cheering near Chai Chowk while commuter forgets to duck under 25kV gantry!",
+            "SPECIAL BULLETIN: Jumla Springs recall issued after runner overshoots Sansad Junction entirely!",
+            "RAIL BUDGET UPDATE: Kursi Coins surge 400% following daring rooftop sprint across Rajdhani coaches!"
+        };
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            Application.targetFrameRate = -1; // WebGL browser requestAnimationFrame
+            SaveData.Load();
+        }
+
+        private void Start()
+        {
+            if (runnerInput != null)
+            {
+                runnerInput.PausePressed += HandlePauseToggle;
+            }
+
+            if (runner != null)
+            {
+                runner.Jumped += () => audioManager?.PlayJump();
+                runner.Landed += () =>
+                {
+                    audioManager?.PlayLand();
+                    vfxPool?.PlayLandingDust(runner.transform.position);
+                };
+                runner.Rolled += () => audioManager?.PlayRoll();
+                runner.LaneSwitched += () => audioManager?.PlayLaneSwitch();
+                vfxPool?.AttachPlayerTrails(runner.transform);
+            }
+
+            SpawnSelectedCharacter((CharacterId)SaveData.Current.selectedCharacter);
+            ResetToTitleState();
+        }
+
+        public void SpawnSelectedCharacter(CharacterId id)
+        {
+            int idx = Mathf.Clamp((int)id, 0, characterPrefabs != null ? characterPrefabs.Length - 1 : 0);
+            if (characterPrefabs == null || characterPrefabs.Length == 0 || characterPrefabs[idx] == null) return;
+            if (_loadedCharIndex == idx && _activeCharInstance != null) return;
+
+            if (_activeCharInstance != null) Destroy(_activeCharInstance);
+            Transform parent = runner != null && runner.visualRoot != null ? runner.visualRoot : (runner != null ? runner.transform : transform);
+            for (int c = parent.childCount - 1; c >= 0; c--)
+            {
+                var child = parent.GetChild(c);
+                if (child.GetComponent<ProceduralCharacterAnimator>() != null || child.name.Contains("Char_"))
+                {
+                    Destroy(child.gameObject);
+                }
+            }
+            _activeCharInstance = Instantiate(characterPrefabs[idx], parent);
+            _activeCharInstance.transform.localPosition = Vector3.zero;
+            _activeCharInstance.transform.localRotation = Quaternion.identity;
+            _loadedCharIndex = idx;
+
+            var anim = _activeCharInstance.GetComponent<ProceduralCharacterAnimator>();
+            if (anim == null) anim = _activeCharInstance.AddComponent<ProceduralCharacterAnimator>();
+            if (runner != null) runner.SetAnimator(anim);
+        }
+
+        public void ResetToTitleState()
+        {
+            Time.timeScale = 1f;
+            ClearRunValues();
+            if (runner != null) runner.ResetRunner();
+            if (guardChaser != null) guardChaser.ResetChaser();
+            if (trackGenerator != null && runner != null) trackGenerator.InitializeGenerator(runner.transform);
+            vfxPool?.SetJetpackTrailActive(false);
+
+            SetState(GameState.Title);
+            audioManager?.PlayMenuAmbience();
+        }
+
+        public void StartNewRun()
+        {
+            Time.timeScale = 1f;
+            ClearRunValues();
+            SpawnSelectedCharacter((CharacterId)SaveData.Current.selectedCharacter);
+
+            if (runner != null)
+            {
+                runner.ResetRunner();
+                runner.StartRun();
+            }
+            if (guardChaser != null) guardChaser.ResetChaser();
+            if (trackGenerator != null && runner != null) trackGenerator.InitializeGenerator(runner.transform);
+
+            SetState(GameState.Playing);
+            audioManager?.PlayStartWhistleAndMusic();
+            audioManager?.PlayCharacterBark();
+        }
+
+        public void TogglePause()
+        {
+            if (State == GameState.Playing)
+            {
+                Time.timeScale = 0f;
+                SetState(GameState.Paused);
+                audioManager?.SetPausedDuck(true);
+            }
+            else if (State == GameState.Paused)
+            {
+                Time.timeScale = 1f;
+                SetState(GameState.Playing);
+                audioManager?.SetPausedDuck(false);
+            }
+        }
+
+        private void HandlePauseToggle()
+        {
+            if (State == GameState.Playing || State == GameState.Paused)
+            {
+                TogglePause();
+            }
+        }
+
+        private void ClearRunValues()
+        {
+            RunScore = 0;
+            RunCoins = 0;
+            CoinCombo = 0;
+            _rawScoreAccum = 0f;
+            MagnetTimer = 0f;
+            KettleTimer = 0f;
+            SpringsTimer = 0f;
+            MultiplierTimer = 0f;
+            AutoShieldTimer = 0f;
+            AutoCooldownTimer = 0f;
+            _hitStopTimer = 0f;
+            LastHeadline = string.Empty;
+            IsNewHighScoreThisRun = false;
+        }
+
+        private void Update()
+        {
+            if (_hitStopTimer > 0f)
+            {
+                _hitStopTimer -= Time.unscaledDeltaTime;
+                if (_hitStopTimer <= 0f && State == GameState.Playing)
+                {
+                    Time.timeScale = 1f;
+                }
+            }
+
+            bool isPlaying = State == GameState.Playing;
+            float dt = Time.deltaTime;
+
+            if (isPlaying)
+            {
+                TickPowerUpTimers(dt);
+
+                if (_comboResetTimer > 0f)
+                {
+                    _comboResetTimer -= dt;
+                    if (_comboResetTimer <= 0f) CoinCombo = 0;
+                }
+
+                _ambientEggTimer -= dt;
+                if (_ambientEggTimer <= 0f)
+                {
+                    _ambientEggTimer = UnityEngine.Random.Range(16f, 26f);
+                    audioManager?.PlayStationEasterEgg();
+                }
+
+                if (runner != null)
+                {
+                    _rawScoreAccum += runner.CurrentSpeed * dt * 1.4f * ActiveMultiplier;
+                    RunScore = Mathf.FloorToInt(_rawScoreAccum) + RunCoins * 10 * ActiveMultiplier;
+                }
+            }
+
+            if (runner != null)
+            {
+                runner.StepSimulation(isPlaying ? dt : Time.unscaledDeltaTime, isPlaying);
+            }
+            if (guardChaser != null)
+            {
+                guardChaser.TickChaser(isPlaying ? dt : Time.unscaledDeltaTime, isPlaying);
+            }
+            if (trackGenerator != null && isPlaying)
+            {
+                trackGenerator.UpdateTrack(runner);
+            }
+
+            if (audioManager != null && runner != null)
+            {
+                audioManager.UpdateTrackClackPitch(isPlaying ? runner.CurrentSpeed / runner.baseSpeed : 0f, isPlaying && runner.IsGrounded);
+            }
+        }
+
+        private void TickPowerUpTimers(float dt)
+        {
+            bool prevAny = MagnetTimer > 0f || KettleTimer > 0f || SpringsTimer > 0f || MultiplierTimer > 0f;
+            if (MagnetTimer > 0f) MagnetTimer = Mathf.Max(0f, MagnetTimer - dt);
+            if (KettleTimer > 0f) KettleTimer = Mathf.Max(0f, KettleTimer - dt);
+            if (SpringsTimer > 0f) SpringsTimer = Mathf.Max(0f, SpringsTimer - dt);
+            if (MultiplierTimer > 0f) MultiplierTimer = Mathf.Max(0f, MultiplierTimer - dt);
+            if (AutoShieldTimer > 0f) AutoShieldTimer = Mathf.Max(0f, AutoShieldTimer - dt);
+            if (AutoCooldownTimer > 0f) AutoCooldownTimer = Mathf.Max(0f, AutoCooldownTimer - dt);
+
+            bool nowAny = MagnetTimer > 0f || KettleTimer > 0f || SpringsTimer > 0f || MultiplierTimer > 0f;
+            if (prevAny && !nowAny)
+            {
+                audioManager?.PlayPowerUpExpire();
+            }
+
+            if (runner != null)
+            {
+                runner.SetPowerUpFlags(MagnetTimer > 0f, KettleTimer > 0f, SpringsTimer > 0f, AutoShieldTimer > 0f);
+            }
+            vfxPool?.SetJetpackTrailActive(KettleTimer > 0f);
+        }
+
+        public bool TryActivateAutoShield()
+        {
+            if (State != GameState.Playing || AutoShieldTimer > 0f || AutoCooldownTimer > 0f)
+                return false;
+
+            AutoShieldTimer = flyingAutoDuration;
+            AutoCooldownTimer = flyingAutoDuration + flyingAutoCooldown;
+            if (runner != null)
+            {
+                runner.SetPowerUpFlags(MagnetTimer > 0f, KettleTimer > 0f, SpringsTimer > 0f, true);
+                vfxPool?.PlayPowerUpBurst(runner.transform.position, Palette.AutoGreen);
+            }
+            audioManager?.PlayAutoRickshawHorn();
+            return true;
+        }
+
+        public void NotifyCoinCollected(Vector3 pos)
+        {
+            RunCoins += 1;
+            CoinCombo = Mathf.Min(12, CoinCombo + 1);
+            _comboResetTimer = 1.4f;
+            vfxPool?.PlayCoinBurst(pos);
+            audioManager?.PlayCoinPickup(CoinCombo);
+        }
+
+        public void NotifyPowerUpCollected(PowerUpType pType, Vector3 pos)
+        {
+            Color tint = Palette.SaffronAccent;
+            switch (pType)
+            {
+                case PowerUpType.VoteMagnet:
+                    MagnetTimer = voteMagnetDuration;
+                    tint = Palette.RajdhaniRed;
+                    break;
+                case PowerUpType.PushpakKettle:
+                    KettleTimer = pushpakKettleDuration;
+                    tint = Palette.SaffronAccent;
+                    break;
+                case PowerUpType.JumlaSprings:
+                    SpringsTimer = jumlaSpringsDuration;
+                    tint = Palette.GlowCyan;
+                    break;
+                case PowerUpType.ExitPoll2x:
+                    MultiplierTimer = exitPoll2xDuration;
+                    tint = Palette.CoinGold;
+                    vfxPool?.PlayConfettiBurst(pos);
+                    break;
+            }
+
+            if (runner != null)
+            {
+                runner.SetPowerUpFlags(MagnetTimer > 0f, KettleTimer > 0f, SpringsTimer > 0f, AutoShieldTimer > 0f);
+            }
+            vfxPool?.PlayPowerUpBurst(pos, tint);
+            audioManager?.PlayPowerUpActivate();
+            audioManager?.PlayCharacterBark();
+        }
+
+        public void NotifyTrainHorn()
+        {
+            audioManager?.PlayTrainHorn();
+        }
+
+        public void NotifyAutoShieldBroken(Vector3 pos)
+        {
+            AutoShieldTimer = 0f;
+            TriggerHitStop(0.065f);
+            cameraRig?.AddShake(0.65f);
+            vfxPool?.PlayConfettiBurst(pos);
+            audioManager?.PlayAutoRickshawBreak();
+        }
+
+        public void NotifyStumble()
+        {
+            if (runner != null) runner.SetStumbled(true);
+            guardChaser?.TriggerStumbleChase();
+            TriggerHitStop(0.055f);
+            cameraRig?.AddShake(0.45f);
+            audioManager?.PlayStumbleBonk();
+            audioManager?.PlayGuardWhistle();
+        }
+
+        public void NotifyCrash(string causeHeadline)
+        {
+            TriggerHitStop(0.08f);
+            cameraRig?.AddShake(0.95f);
+            guardChaser?.CatchRunner();
+            vfxPool?.SetJetpackTrailActive(false);
+            if (runner != null) vfxPool?.PlayConfettiBurst(runner.transform.position);
+
+            int prevBest = SaveData.Current.highScore;
+            SaveData.RecordRunEnd(RunScore, RunCoins);
+            IsNewHighScoreThisRun = RunScore > 0 && RunScore > prevBest;
+
+            int roll = UnityEngine.Random.Range(0, 3);
+            if (roll == 0 && !string.IsNullOrEmpty(causeHeadline))
+            {
+                LastHeadline = $"BREAKING NEWS: {CharacterSpec.Get((CharacterId)SaveData.Current.selectedCharacter).displayName} stopped by {causeHeadline}!";
+            }
+            else
+            {
+                LastHeadline = RandomJumlaHeadlines[UnityEngine.Random.Range(0, RandomJumlaHeadlines.Length)];
+            }
+
+            SetState(GameState.Ended);
+            audioManager?.PlayGameOverStinger();
+        }
+
+        private void TriggerHitStop(float unscaledSeconds)
+        {
+            Time.timeScale = 0.05f;
+            _hitStopTimer = unscaledSeconds;
+        }
+
+        private void SetState(GameState next)
+        {
+            State = next;
+            StateChanged?.Invoke(next);
+        }
+    }
+}

@@ -1,0 +1,86 @@
+using UnityEngine;
+
+namespace SansadSurfers.Player
+{
+    public class GuardChaser : MonoBehaviour
+    {
+        public RunnerController targetRunner;
+        public float closeDistanceZ = -2.35f;
+        public float farDistanceZ = -9.5f;
+        public float chaseAlertSeconds = 8.0f;
+        public float startChaseSeconds = 2.4f;
+
+        private ProceduralCharacterAnimator _anim;
+        private float _alertTimer;
+        private float _currentOffsetZ;
+        private float _currentX;
+
+        public bool IsClose => _alertTimer > 0f;
+
+        private void Awake()
+        {
+            _anim = GetComponent<ProceduralCharacterAnimator>();
+            if (_anim == null) _anim = gameObject.AddComponent<ProceduralCharacterAnimator>();
+        }
+
+        public void ResetChaser()
+        {
+            _alertTimer = startChaseSeconds;
+            _currentOffsetZ = closeDistanceZ;
+            _currentX = 0f;
+            SyncTransform(0f);
+            _anim.SetPoseState(RunnerAnimPose.MenuIdle);
+        }
+
+        public void TriggerStumbleChase()
+        {
+            _alertTimer = chaseAlertSeconds;
+        }
+
+        public void CatchRunner()
+        {
+            _alertTimer = 10f;
+            _currentOffsetZ = -1.1f;
+        }
+
+        public void TickChaser(float dt, bool isPlaying)
+        {
+            if (targetRunner == null) return;
+
+            if (!isPlaying)
+            {
+                _anim.SetPoseState(RunnerAnimPose.MenuIdle);
+                _anim.Tick(dt, 0f, 0f);
+                return;
+            }
+
+            if (_alertTimer > 0f && !targetRunner.IsDead)
+            {
+                _alertTimer -= dt;
+                if (_alertTimer <= 0f)
+                {
+                    targetRunner.SetStumbled(false);
+                }
+            }
+
+            float targetOffset = (_alertTimer > 0f || targetRunner.IsDead) ? closeDistanceZ : farDistanceZ;
+            _currentOffsetZ = Mathf.Lerp(_currentOffsetZ, targetOffset, dt * 4.5f);
+            _currentX = Mathf.Lerp(_currentX, targetRunner.transform.position.x, dt * 9f);
+
+            SyncTransform(dt);
+        }
+
+        private void SyncTransform(float dt)
+        {
+            if (targetRunner == null) return;
+            Vector3 p = targetRunner.transform.position;
+            float targetY = targetRunner.IsJetpackActive ? 0f : p.y * 0.85f;
+            transform.position = new Vector3(_currentX, targetY, p.z + _currentOffsetZ);
+            if (_anim != null)
+            {
+                _anim.SetPoseState(RunnerAnimPose.Running);
+                _anim.Tick(dt, 1.05f, 0f);
+            }
+        }
+    }
+}
