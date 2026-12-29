@@ -1,0 +1,86 @@
+{
+  "frames": 29,
+  "average_fps": 2.89,
+  "minimum_instantaneous_fps": 2.73,
+  "p95_frame_ms": 366.7,
+  "errors": [],
+  "telemetry": {
+    "state": 1,
+    "lane": 0,
+    "jump": 1,
+    "coins": 5,
+    "events": [
+      [
+        "state",
+        0
+      ],
+      [
+        "state",
+        1
+      ],
+      [
+        "lane",
+        1
+      ],
+      [
+        "jump",
+        1
+      ],
+      [
+        "lane",
+        0
+      ],
+      [
+        "coins",
+        1
+      ],
+      [
+        "coins",
+        2
+      ],
+      [
+        "state",
+        3
+      ],
+      [
+        "state",
+        1
+      ],
+      [
+        "coins",
+        1
+      ],
+      [
+        "coins",
+        2
+      ],
+      [
+        "coins",
+        3
+      ],
+      [
+        "coins",
+        4
+      ],
+      [
+        "coins",
+        5
+      ],
+      [
+        "state",
+        3
+      ],
+      [
+        "state",
+        1
+      ]
+    ]
+  },
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "cssWidth": 1280,
+    "cssHeight": 720
+  },
+  "measurement": "Headless Chromium requestAnimationFrame, 1280x720, DPR 2"
+}

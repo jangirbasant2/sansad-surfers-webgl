@@ -89,6 +89,9 @@ namespace SansadSurfers.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            SansadHumanoidBuilder.Build();
+            SansadSceneryBuilder.Build();
+            SansadTrackBatcher.Build();
             return "SansadSceneBuilder v2 complete: Main.unity + 25 FBXs + 58 Materials + Prefabs ready.";
         }
 
@@ -392,6 +395,8 @@ namespace SansadSurfers.EditorTools
             float slopeDeg = Mathf.Atan2(3.16f, 6.0f) * Mathf.Rad2Deg;
             float rampLen = Mathf.Sqrt(6.0f * 6.0f + 3.16f * 3.16f);
             var colGo = new GameObject("Col_RampSlope");
+            colGo.layer = GameLayers.Ramp;
+            GameLayers.TrySetTag(colGo, GameLayers.TagRamp);
             colGo.transform.SetParent(root.transform, false);
             colGo.transform.localPosition = new Vector3(0f, 1.49f, 0.04f);
             colGo.transform.localRotation = Quaternion.Euler(-slopeDeg, 0f, 0f);
@@ -425,6 +430,9 @@ namespace SansadSurfers.EditorTools
         private static void AddObstacleCollider(GameObject parent, string name, ObstacleKind kind, Vector3 center, Vector3 size, string cause)
         {
             var go = new GameObject(name);
+            bool barrier = kind == ObstacleKind.BarrierLowJump || kind == ObstacleKind.BarrierHighRoll;
+            go.layer = barrier ? GameLayers.Barrier : GameLayers.Train;
+            GameLayers.TrySetTag(go, barrier ? GameLayers.TagBarrier : GameLayers.TagTrain);
             go.transform.SetParent(parent.transform, false);
             var col = go.AddComponent<BoxCollider>();
             col.isTrigger = true;
@@ -593,7 +601,9 @@ namespace SansadSurfers.EditorTools
 
             var col = root.AddComponent<SphereCollider>();
             col.isTrigger = true;
-            col.radius = radius;
+            col.radius = Mathf.Max(radius, 1.05f);
+            root.layer = isCoin ? GameLayers.Coin : GameLayers.Powerup;
+            GameLayers.TrySetTag(root, isCoin ? GameLayers.TagCoin : GameLayers.TagPowerup);
 
             var item = root.AddComponent<CollectibleItem>();
             item.isCoin = isCoin;

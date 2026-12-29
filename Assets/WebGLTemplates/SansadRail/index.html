@@ -15,16 +15,21 @@
         <div class="badge">INDIAN RAIL PARODY EXPRESS • PLATFORM NO. 1</div>
         <h1>SANSAD SURFERS</h1>
         <p class="subtitle">Rail Se Sansad • Endless Parody Runner</p>
-        <div class="rail-track-bar">
+        <div class="rail-track-bar" aria-hidden="true">
           <div id="sansad-progress-fill" class="rail-progress-fill"></div>
           <div class="sleepers"></div>
         </div>
         <div class="load-meta">
-          <span id="sansad-tip">Boarding Sansad Junction...</span>
-          <span id="sansad-pct">0%</span>
+          <span id="sansad-tip" aria-live="polite">Preparing Sansad Junction</span>
+          <span id="sansad-pct"></span>
+        </div>
+        <button id="board-train" type="button" disabled>Board Train</button>
+        <div class="controls-mini">
+          <span><b>Desktop</b> Arrows / WASD to move · Space for shield · P to pause</span>
+          <span><b>Mobile</b> Swipe to move, jump or slide · Double tap for shield</span>
         </div>
         <div class="disclaimer-mini">
-          100% Fictional Political Satire &amp; Parody • Desktop: Arrows/WASD + Space | Mobile: Swipe
+          100% Fictional Political Satire &amp; Parody
         </div>
       </div>
     </div>
@@ -32,6 +37,9 @@
   </div>
 
   <script>
+    if (new URLSearchParams(window.location.search).get("verify") === "1") {
+      window.sansadTelemetry = { state: 0, lane: 0, jump: 0, coins: 0, events: [] };
+    }
     const canvas = document.querySelector("#unity-canvas");
     const loadingRoot = document.querySelector("#sansad-loading");
     const progressFill = document.querySelector("#sansad-progress-fill");
@@ -60,13 +68,17 @@
       if (type === "warning") setTimeout(() => div.remove(), 5000);
     }
 
+    const boardButton = document.querySelector("#board-train");
     const buildUrl = "Build";
-    const loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    const version = encodeURIComponent("{{{ PRODUCT_VERSION }}}");
+    const assetUrl = name => buildUrl + "/" + name + "?v=" + version;
+    const loaderUrl = assetUrl("{{{ LOADER_FILENAME }}}");
     const config = {
       arguments: [],
-      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
-      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
-      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      dataUrl: assetUrl("{{{ DATA_FILENAME }}}"),
+      frameworkUrl: assetUrl("{{{ FRAMEWORK_FILENAME }}}"),
+      codeUrl: assetUrl("{{{ CODE_FILENAME }}}"),
       streamingAssetsUrl: "StreamingAssets",
       companyName: "{{{ COMPANY_NAME }}}",
       productName: "{{{ PRODUCT_NAME }}}",
@@ -74,21 +86,36 @@
       showBanner: unityShowBanner,
     };
 
+    let unityInstance = null;
+    boardButton.addEventListener("click", () => {
+      if (!unityInstance) return;
+      unityInstance.SendMessage("GameManager", "BoardTrainFromWeb");
+      loadingRoot.classList.add("hidden");
+      setTimeout(() => { loadingRoot.style.display = "none"; }, 450);
+      canvas.focus();
+    });
     const script = document.createElement("script");
     script.src = loaderUrl;
     script.onload = () => {
       createUnityInstance(canvas, config, (progress) => {
         const pct = Math.min(100, Math.round(progress * 100));
         progressFill.style.width = pct + "%";
-        pctText.textContent = pct + "%";
-      }).then(() => {
+        pctText.textContent = pct > 0 ? pct + "%" : "";
+      }).then((instance) => {
+        unityInstance = instance;
+        window.sansadUnity = instance;
         clearInterval(tipTimer);
-        loadingRoot.classList.add("hidden");
-        setTimeout(() => { loadingRoot.style.display = "none"; }, 450);
+        tipText.textContent = "Ready at Platform 1";
+        pctText.textContent = "";
+        boardButton.disabled = false;
       }).catch((message) => {
         clearInterval(tipTimer);
         unityShowBanner("Launch Error: " + message, "error");
       });
+    };
+    script.onerror = () => {
+      clearInterval(tipTimer);
+      tipText.textContent = "Unable to load the train. Please refresh.";
     };
     document.body.appendChild(script);
   </script>

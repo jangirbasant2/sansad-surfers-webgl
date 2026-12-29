@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using SansadSurfers.Core;
 using SansadSurfers.World;
@@ -6,11 +7,13 @@ using SansadSurfers.World;
 namespace SansadSurfers.Player
 {
     [RequireComponent(typeof(RunnerInput))]
+    [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(CapsuleCollider))]
     public class RunnerController : MonoBehaviour
     {
         [Header("Lane & Speed")]
         public float laneWidth = 2.6f;
-        public float laneSwitchSpeed = 18f;
+        public float laneSwitchSpeed = 20f;
         public float baseSpeed = 14.5f;
         public float maxSpeed = 28.5f;
         public float speedRampPerSecond = 0.22f;
@@ -55,24 +58,60 @@ namespace SansadSurfers.Player
         public event Action<string> Crashed;
 
         private RunnerInput _input;
+        private Rigidbody _rb;
+        private CapsuleCollider _hitCollider;
         private ProceduralCharacterAnimator _animator;
-        private BoxCollider _hitCollider;
         private float _rollTimer;
         private float _lastGroundedTime;
         private float _invulnerableTimer;
         private float _groundFloorY;
         private float _dashTilt;
+        private float _stumbleVisualTimer;
+
+        private readonly HashSet<Collider> _ignoredObstacles = new HashSet<Collider>();
+        private readonly Collider[] _collectBuffer = new Collider[24];
+        private readonly RaycastHit[] _obstacleHits = new RaycastHit[32];
+        private readonly RaycastHit[] _supportHits = new RaycastHit[16];
+        private readonly RaycastHit[] _coinHits = new RaycastHit[24];
+        private readonly Collider[] _nearBuffer = new Collider[16];
+        private readonly List<NearMissCandidate> _nearMisses = new List<NearMissCandidate>(8);
+        private float _nearScanTimer;
+
+        private struct NearMissCandidate
+        {
+            public Collider collider;
+            public TrainMover train;
+            public float passZ;
+        }
 
         private void Awake()
         {
             _input = GetComponent<RunnerInput>();
-            _hitCollider = GetComponent<BoxCollider>();
-            if (_hitCollider == null)
-            {
-                _hitCollider = gameObject.AddComponent<BoxCollider>();
-            }
+
+            // Ensure single unambiguous collision architecture: Kinematic Rigidbody + Trigger CapsuleCollider
+            var oldBox = GetComponent<BoxCollider>();
+            if (oldBox != null) Destroy(oldBox);
+
+            _rb = GetComponent<Rigidbody>();
+            if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
+            _rb.isKinematic = true;
+            _rb.useGravity = false;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
+            _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            _rb.constraints = RigidbodyConstraints.FreezeRotation;
+
+            _hitCollider = GetComponent<CapsuleCollider>();
+            if (_hitCollider == null) _hitCollider = gameObject.AddComponent<CapsuleCollider>();
             _hitCollider.isTrigger = true;
+            _hitCollider.direction = 1;
             SetStandingCollider();
+
+            gameObject.layer = GameLayers.Player;
+            GameLayers.TrySetTag(gameObject, GameLayers.TagPlayer);
+            if (flyingAutoVisual != null && flyingAutoVisual.GetComponent<VehicleVisualMotion>() == null)
+                flyingAutoVisual.AddComponent<VehicleVisualMotion>();
+            if (pushpakKettleVisual != null && pushpakKettleVisual.GetComponent<VehicleVisualMotion>() == null)
+                pushpakKettleVisual.AddComponent<VehicleVisualMotion>();
         }
 
         public void SetAnimator(ProceduralCharacterAnimator anim)
@@ -96,12 +135,20 @@ namespace SansadSurfers.Player
             IsDead = false;
             DistanceRun = 0f;
             _rollTimer = 0f;
+            _lastGroundedTime = Time.time;
             _invulnerableTimer = 0f;
             _groundFloorY = 0f;
             _dashTilt = 0f;
+            _stumbleVisualTimer = 0f;
+            _ignoredObstacles.Clear();
+            _nearMisses.Clear();
+            _nearScanTimer = 0f;
 
             transform.position = Vector3.zero;
+            if (_rb != null) _rb.position = Vector3.zero;
             SetStandingCollider();
+            Physics.SyncTransforms();
+
             _input.ClearBuffer();
             SyncPowerUpVisuals();
             if (_animator != null) _animator.SetPoseState(RunnerAnimPose.MenuIdle);
@@ -110,7 +157,10 @@ namespace SansadSurfers.Player
         public void StartRun()
         {
             IsDead = false;
+            IsStumbled = false;
+            _ignoredObstacles.Clear();
             CurrentSpeed = baseSpeed;
+            _lastGroundedTime = Time.time;
             if (_animator != null) _animator.SetPoseState(RunnerAnimPose.Running);
         }
 
@@ -145,15 +195,15 @@ namespace SansadSurfers.Player
         {
             if (!isPlaying || IsDead)
             {
-                if (_animator != null && !IsDead)
-                {
-                    _animator.SetPoseState(RunnerAnimPose.MenuIdle);
-                    _animator.Tick(dt, 0f, _dashTilt);
-                }
                 return;
             }
 
-            if (_invulnerableTimer > 0f) _invulnerableTimer -= dt;
+            if (_invulnerableTimer > 0f)
+            {
+                _invulnerableTimer -= dt;
+                if (_invulnerableTimer <= 0f) _ignoredObstacles.Clear();
+            }
+            if (_stumbleVisualTimer > 0f) _stumbleVisualTimer -= dt;
 
             // Speed ramp
             float targetMax = IsJetpackActive ? maxSpeed * jetpackSpeedMultiplier : maxSpeed;
@@ -178,34 +228,29 @@ namespace SansadSurfers.Player
                 }
             }
 
-            // Advance Z
+            Vector3 pos = _rb != null ? _rb.position : transform.position;
             float dz = CurrentSpeed * dt;
-            Vector3 pos = transform.position;
-            pos.z += dz;
-            DistanceRun += dz;
-
-            // Lateral lane interpolation
             float targetX = CurrentLane * laneWidth;
-            float prevX = pos.x;
-            pos.x = Mathf.MoveTowards(pos.x, targetX, laneSwitchSpeed * dt);
-            float vx = (pos.x - prevX) / Mathf.Max(0.0001f, dt);
+            float nextX = Mathf.MoveTowards(pos.x, targetX, laneSwitchSpeed * dt);
+            float vx = (nextX - pos.x) / Mathf.Max(0.0001f, dt);
             _dashTilt = Mathf.Lerp(_dashTilt, Mathf.Clamp(-vx * 1.4f, -18f, 18f), dt * 16f);
 
-            // Sample support floor (ground y=0, ramp slope, or train roof y=3.20)
-            _groundFloorY = SampleSupportHeight(pos);
+            Vector3 probePos = new Vector3(nextX, pos.y, pos.z + dz);
+            _groundFloorY = SampleSupportHeight(probePos);
 
+            float nextY = pos.y;
             if (IsJetpackActive)
             {
-                pos.y = Mathf.Lerp(pos.y, jetpackHeight, dt * 5.5f);
+                nextY = Mathf.Lerp(pos.y, jetpackHeight, dt * 5.5f);
                 VerticalVelocity = 0f;
                 IsGrounded = false;
             }
             else
             {
                 bool wasGrounded = IsGrounded;
-                if (pos.y <= _groundFloorY + 0.04f && VerticalVelocity <= 0.1f)
+                if (nextY <= _groundFloorY + 0.05f && VerticalVelocity <= 0.15f)
                 {
-                    pos.y = _groundFloorY;
+                    nextY = _groundFloorY;
                     VerticalVelocity = 0f;
                     IsGrounded = true;
                     _lastGroundedTime = Time.time;
@@ -219,10 +264,10 @@ namespace SansadSurfers.Player
                 {
                     IsGrounded = false;
                     VerticalVelocity += gravity * dt;
-                    pos.y += VerticalVelocity * dt;
-                    if (pos.y <= _groundFloorY)
+                    nextY += VerticalVelocity * dt;
+                    if (nextY <= _groundFloorY)
                     {
-                        pos.y = _groundFloorY;
+                        nextY = _groundFloorY;
                         VerticalVelocity = 0f;
                         IsGrounded = true;
                         _lastGroundedTime = Time.time;
@@ -232,18 +277,48 @@ namespace SansadSurfers.Player
                 }
             }
 
-            transform.position = pos;
+            Vector3 nextPos = new Vector3(nextX, nextY, pos.z + dz);
 
-            if (_animator != null)
+            // Anti-tunneling swept obstacle check across full step (including oncoming trains)
+            SweepObstacles(pos, ref nextPos);
+            if (IsDead) return;
+
+            // Apply swept collectible check alongside trigger events
+            SweepCollectibles(pos, nextPos);
+            UpdateNearMisses(nextPos, dt);
+
+            DistanceRun += nextPos.z - pos.z;
+
+            if (_rb != null)
+                _rb.MovePosition(nextPos);
+            else
+                transform.position = nextPos;
+        }
+
+        public void StepVisualAnimator(float dt, bool isPlaying)
+        {
+            if (_animator == null) return;
+            if (!isPlaying && !IsDead)
             {
-                RunnerAnimPose pose = RunnerAnimPose.Running;
-                if (IsJetpackActive) pose = RunnerAnimPose.Flying;
-                else if (IsRolling) pose = RunnerAnimPose.Rolling;
-                else if (!IsGrounded) pose = VerticalVelocity >= 0f ? RunnerAnimPose.Jumping : RunnerAnimPose.Falling;
-
-                _animator.SetPoseState(pose);
-                _animator.Tick(dt, CurrentSpeed / baseSpeed, _dashTilt);
+                _animator.SetPoseState(RunnerAnimPose.MenuIdle);
+                _animator.Tick(dt, 0f, _dashTilt);
+                return;
             }
+            if (IsDead)
+            {
+                _animator.SetPoseState(RunnerAnimPose.Caught);
+                _animator.Tick(dt, 0f, 0f);
+                return;
+            }
+
+            RunnerAnimPose pose = RunnerAnimPose.Running;
+            if (IsJetpackActive) pose = RunnerAnimPose.Flying;
+            else if (_stumbleVisualTimer > 0f) pose = RunnerAnimPose.Stumbling;
+            else if (IsRolling) pose = RunnerAnimPose.Rolling;
+            else if (!IsGrounded) pose = VerticalVelocity >= 0f ? RunnerAnimPose.Jumping : RunnerAnimPose.Falling;
+
+            _animator.SetPoseState(pose);
+            _animator.Tick(dt, CurrentSpeed / baseSpeed, _dashTilt);
         }
 
         private void ExecuteAction(BufferedAction action)
@@ -313,21 +388,135 @@ namespace SansadSurfers.Player
         private float SampleSupportHeight(Vector3 pos)
         {
             float support = 0f;
-            Vector3 rayStart = new Vector3(pos.x, pos.y + 1.15f, pos.z);
-            RaycastHit[] hits = Physics.RaycastAll(rayStart, Vector3.down, 12f, ~0, QueryTriggerInteraction.Collide);
-            for (int i = 0; i < hits.Length; i++)
+            Vector3 rayStart = new Vector3(pos.x, pos.y + 1.25f, pos.z);
+            int count = Physics.SphereCastNonAlloc(rayStart, 0.24f, Vector3.down, _supportHits, 14f, GameLayers.SupportMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
             {
-                var obs = hits[i].collider.GetComponent<ObstacleCollider>();
+                var obs = _supportHits[i].collider.GetComponent<ObstacleCollider>();
                 if (obs == null) continue;
                 if (obs.kind == ObstacleKind.TrainRoofWalkable || obs.kind == ObstacleKind.RampSlope)
                 {
-                    if (hits[i].point.y > support && hits[i].point.y <= pos.y + 1.2f)
+                    if (_supportHits[i].point.y > support && _supportHits[i].point.y <= pos.y + 1.35f)
                     {
-                        support = hits[i].point.y;
+                        support = _supportHits[i].point.y;
                     }
                 }
             }
             return support;
+        }
+
+        private void SweepObstacles(Vector3 fromPos, ref Vector3 toPos)
+        {
+            if (IsDead || IsJetpackActive || _invulnerableTimer > 0f) return;
+
+            GetWorldCapsule(fromPos, 0.27f, out Vector3 p1, out Vector3 p2);
+            Vector3 delta = toPos - fromPos;
+            float dist = delta.magnitude;
+            Vector3 dir = dist > 0.0001f ? delta / dist : Vector3.forward;
+
+            // Extra lookahead handles relative speed of oncoming trains (-13.5 m/s) without skipping
+            float sweepLen = dist + 0.3f;
+            int count = Physics.CapsuleCastNonAlloc(p1, p2, 0.27f, dir, _obstacleHits, sweepLen, GameLayers.ObstacleMask, QueryTriggerInteraction.Collide);
+            // Unity does not order non-allocating cast results.
+            for (int i = 1; i < count; i++)
+            {
+                RaycastHit hit = _obstacleHits[i];
+                int j = i - 1;
+                while (j >= 0 && _obstacleHits[j].distance > hit.distance)
+                {
+                    _obstacleHits[j + 1] = _obstacleHits[j];
+                    j--;
+                }
+                _obstacleHits[j + 1] = hit;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                Collider col = _obstacleHits[i].collider;
+                if (col == null || col == _hitCollider) continue;
+                if (EvaluateObstacleCollider(col, ref toPos, _obstacleHits[i].distance <= 0.01f))
+                {
+                    break;
+                }
+            }
+        }
+
+        private void SweepCollectibles(Vector3 fromPos, Vector3 toPos)
+        {
+            Vector3 delta = toPos - fromPos;
+            float distance = delta.magnitude;
+            if (distance > 0.0001f)
+            {
+                GetWorldCapsule(fromPos, 0.34f, out Vector3 a, out Vector3 b);
+                int hits = Physics.CapsuleCastNonAlloc(a, b, 0.34f, delta / distance, _coinHits, distance, GameLayers.CollectibleMask, QueryTriggerInteraction.Collide);
+                for (int i = 0; i < hits; i++)
+                {
+                    var item = _coinHits[i].collider.GetComponent<CollectibleItem>();
+                    if (item != null) item.Collect(this);
+                }
+            }
+            GetWorldCapsule(toPos, 0.55f, out Vector3 p1, out Vector3 p2);
+            int count = Physics.OverlapCapsuleNonAlloc(p1, p2, 0.62f, _collectBuffer, GameLayers.CollectibleMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+            {
+                var c = _collectBuffer[i];
+                if (c == null) continue;
+                var item = c.GetComponent<CollectibleItem>();
+                if (item != null)
+                {
+                    item.Collect(this);
+                }
+            }
+        }
+
+        private void UpdateNearMisses(Vector3 position, float dt)
+        {
+            if (_invulnerableTimer > 0f || IsJetpackActive)
+            {
+                _nearMisses.Clear();
+                return;
+            }
+            for (int i = _nearMisses.Count - 1; i >= 0; i--)
+            {
+                var candidate = _nearMisses[i];
+                if (candidate.collider == null || !candidate.collider.enabled)
+                    _nearMisses.RemoveAt(i);
+                else if (position.z > (candidate.train != null
+                    ? candidate.train.transform.position.z + 6.2f : candidate.passZ) + 0.35f)
+                {
+                    _nearMisses.RemoveAt(i);
+                    GameManager.Instance?.NotifyNearMiss();
+                }
+            }
+            _nearScanTimer -= dt;
+            if (_nearScanTimer > 0f) return;
+            _nearScanTimer = 0.08f;
+            GetWorldCapsule(position, 0.3f, out Vector3 a, out Vector3 b);
+            int count = Physics.OverlapCapsuleNonAlloc(a, b, 0.95f, _nearBuffer, GameLayers.ObstacleMask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+            {
+                var col = _nearBuffer[i];
+                if (col == null) continue;
+                var obs = col.GetComponent<ObstacleCollider>();
+                if (obs == null || (obs.kind != ObstacleKind.TrainFrontFatal &&
+                    obs.kind != ObstacleKind.BarrierLowJump && obs.kind != ObstacleKind.BarrierHighRoll)) continue;
+                bool found = false;
+                for (int j = 0; j < _nearMisses.Count; j++)
+                    if (_nearMisses[j].collider == col) { found = true; break; }
+                if (found) continue;
+                var train = col.GetComponentInParent<TrainMover>();
+                float passZ = train != null ? train.transform.position.z + 6.2f : col.bounds.max.z;
+                _nearMisses.Add(new NearMissCandidate { collider = col, train = train, passZ = passZ });
+            }
+        }
+
+        private void GetWorldCapsule(Vector3 basePos, float radiusOverride, out Vector3 p1, out Vector3 p2)
+        {
+            float h = _hitCollider != null ? _hitCollider.height : 1.54f;
+            float r = Mathf.Min(radiusOverride, h * 0.45f);
+            float centerY = _hitCollider != null ? _hitCollider.center.y : 0.77f;
+            float halfSpan = Mathf.Max(0.05f, h * 0.5f - r);
+            p1 = new Vector3(basePos.x, basePos.y + centerY - halfSpan, basePos.z);
+            p2 = new Vector3(basePos.x, basePos.y + centerY + halfSpan, basePos.z);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -342,88 +531,148 @@ namespace SansadSurfers.Player
                 return;
             }
 
-            if (IsJetpackActive || _invulnerableTimer > 0f) return;
+            Vector3 pos = _rb != null ? _rb.position : transform.position;
+            EvaluateObstacleCollider(other, ref pos, false);
+            if (!IsDead && _rb != null && pos != _rb.position)
+            {
+                _rb.position = pos;
+                transform.position = pos;
+                Physics.SyncTransforms();
+            }
+        }
+
+        private bool EvaluateObstacleCollider(Collider other, ref Vector3 currentPos, bool alreadyOverlapping)
+        {
+            if (other == null || IsDead || IsJetpackActive || _invulnerableTimer > 0f) return false;
+            if (_ignoredObstacles.Contains(other)) return false;
 
             var obs = other.GetComponent<ObstacleCollider>();
-            if (obs == null) return;
+            if (obs == null) return false;
 
             if (obs.kind == ObstacleKind.TrainRoofWalkable || obs.kind == ObstacleKind.RampSlope)
-                return;
+                return false;
 
             if (obs.kind == ObstacleKind.BarrierLowJump)
             {
-                // Cleared cleanly if high enough
-                if (transform.position.y >= other.bounds.max.y - 0.25f) return;
-                HandleImpact(obs, other, isFatalDirect: true);
-                return;
+                if (currentPos.y >= other.bounds.max.y - 0.22f) return false;
+                HandleImpact(obs, other, isFatalDirect: true, ref currentPos);
+                return true;
             }
 
             if (obs.kind == ObstacleKind.BarrierHighRoll)
             {
-                // Cleared cleanly if rolling or flying above
-                if (IsRolling || transform.position.y >= other.bounds.max.y - 0.2f) return;
-                HandleImpact(obs, other, isFatalDirect: true);
-                return;
+                if ((IsRolling && currentPos.y < 0.35f) || currentPos.y >= other.bounds.max.y - 0.25f) return false;
+                HandleImpact(obs, other, isFatalDirect: true, ref currentPos);
+                return true;
             }
 
             if (obs.kind == ObstacleKind.TrainFrontFatal)
             {
-                // If already above the train roof level, let roof landing handle it
-                if (transform.position.y >= other.bounds.max.y - 0.35f) return;
-                HandleImpact(obs, other, isFatalDirect: true);
-                return;
+                // Keep roof runners safe cleanly above front hurtbox top
+                if (currentPos.y >= other.bounds.max.y - 0.28f) return false;
+                HandleImpact(obs, other, isFatalDirect: true, ref currentPos);
+                return true;
             }
 
             if (obs.kind == ObstacleKind.TrainSideStumble)
             {
-                if (transform.position.y >= other.bounds.max.y - 0.35f) return;
-                HandleImpact(obs, other, isFatalDirect: false);
+                if (currentPos.y >= other.bounds.max.y - 0.28f) return false;
+                HandleImpact(obs, other, isFatalDirect: false, ref currentPos);
+                return true;
             }
+
+            return false;
         }
 
-        private void HandleImpact(ObstacleCollider obs, Collider col, bool isFatalDirect)
+        private void HandleImpact(ObstacleCollider obs, Collider col, bool isFatalDirect, ref Vector3 currentPos)
         {
             if (IsAutoShieldActive)
             {
                 IsAutoShieldActive = false;
-                _invulnerableTimer = 1.6f;
+                _invulnerableTimer = 1.2f;
+                IgnoreParentObstacleGroup(col);
+                ClearObstacleGroup(col);
                 SyncPowerUpVisuals();
                 ShieldBroken?.Invoke();
-                GameManager.Instance.NotifyAutoShieldBroken(transform.position);
+                GameManager.Instance?.NotifyAutoShieldBroken(currentPos);
                 return;
             }
 
             if (!isFatalDirect && !IsStumbled)
             {
-                // Soft side clip -> stumble + push back to previous lane
-                CurrentLane = PreviousLane;
+                // Side train scrape -> Stumble, bounce back to previous lane cleanly outside coach flank
+                int bounceLane = PreviousLane != CurrentLane
+                    ? PreviousLane
+                    : (currentPos.x >= col.bounds.center.x ? Mathf.Min(1, CurrentLane + 1) : Mathf.Max(-1, CurrentLane - 1));
+                CurrentLane = bounceLane;
+                float safeSideX = bounceLane * laneWidth;
+                if (Mathf.Abs(safeSideX - col.bounds.center.x) > 0.2f)
+                {
+                    currentPos.x = Mathf.MoveTowards(currentPos.x, safeSideX, 0.9f);
+                }
+
                 _invulnerableTimer = 0.85f;
+                _stumbleVisualTimer = 0.55f;
+                IgnoreParentObstacleGroup(col);
                 CurrentSpeed = Mathf.Max(baseSpeed * 0.82f, CurrentSpeed * 0.78f);
                 if (_animator != null) _animator.TriggerJumpStretch();
                 Stumbled?.Invoke();
-                GameManager.Instance.NotifyStumble();
+                GameManager.Instance?.NotifyStumble();
                 return;
             }
 
-            // Fatal collision or second stumble while guard is right behind
+            // Fatal collision OR second stumble while guard is right behind
             IsDead = true;
             if (_animator != null) _animator.SetPoseState(RunnerAnimPose.Caught);
             Crashed?.Invoke(obs.headlineCause);
-            GameManager.Instance.NotifyCrash(obs.headlineCause);
+            GameManager.Instance?.NotifyCrash(obs.headlineCause);
+        }
+
+        private void IgnoreParentObstacleGroup(Collider col)
+        {
+            if (col == null) return;
+            _ignoredObstacles.Add(col);
+            var parent = col.transform.parent;
+            if (parent != null)
+            {
+                var allCols = parent.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < allCols.Length; i++)
+                {
+                    if (allCols[i] != null) _ignoredObstacles.Add(allCols[i]);
+                }
+            }
+        }
+
+        private static void ClearObstacleGroup(Collider col)
+        {
+            Transform parent = col.transform.parent;
+            if (parent == null)
+            {
+                col.enabled = false;
+                return;
+            }
+            var obstacles = parent.GetComponentsInChildren<ObstacleCollider>(true);
+            for (int i = 0; i < obstacles.Length; i++)
+            {
+                var hitbox = obstacles[i].GetComponent<Collider>();
+                if (hitbox != null) hitbox.enabled = false;
+            }
         }
 
         private void SetStandingCollider()
         {
             if (_hitCollider == null) return;
-            _hitCollider.center = new Vector3(0f, 0.82f, 0f);
-            _hitCollider.size = new Vector3(0.65f, 1.52f, 0.65f);
+            _hitCollider.radius = 0.34f;
+            _hitCollider.height = 1.54f;
+            _hitCollider.center = new Vector3(0f, 0.77f, 0f);
         }
 
         private void SetRollingCollider()
         {
             if (_hitCollider == null) return;
-            _hitCollider.center = new Vector3(0f, 0.38f, 0f);
-            _hitCollider.size = new Vector3(0.65f, 0.68f, 0.65f);
+            _hitCollider.radius = 0.32f;
+            _hitCollider.height = 0.68f;
+            _hitCollider.center = new Vector3(0f, 0.34f, 0f);
         }
     }
 }

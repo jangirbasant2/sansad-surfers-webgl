@@ -2,6 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using SansadSurfers.Audio;
 using SansadSurfers.Player;
 using SansadSurfers.UI;
@@ -48,6 +51,8 @@ namespace SansadSurfers.Core
         public int ActiveMultiplier => MultiplierTimer > 0f ? 2 : 1;
         public string LastHeadline { get; private set; }
         public bool IsNewHighScoreThisRun { get; private set; }
+        public bool IsResuming { get; private set; }
+        public int ResumeCountdown { get; private set; }
 
         public event Action<GameState> StateChanged;
 
@@ -57,6 +62,21 @@ namespace SansadSurfers.Core
         private float _hitStopTimer;
         private float _rawScoreAccum;
         private float _ambientEggTimer = 14f;
+        private Coroutine _resumeRoutine;
+        private int _speedMilestone;
+        private bool _started;
+        private bool _webBoardRequested;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern void SansadReportEvent(int kind, int value);
+#endif
+        private static void ReportWebEvent(int kind, int value)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            SansadReportEvent(kind, value);
+#endif
+        }
 
         private static readonly string[] RandomJumlaHeadlines = new[]
         {
@@ -77,7 +97,12 @@ namespace SansadSurfers.Core
             }
             Instance = this;
             Application.targetFrameRate = -1; // WebGL browser requestAnimationFrame
+            GameLayers.ConfigureRuntimeCollisionMatrix();
             SaveData.Load();
+            WorldLighting.Apply();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebPerformanceSettings.Apply(SaveData.Current.highQuality);
+#endif
         }
 
         private void Start()
@@ -89,19 +114,25 @@ namespace SansadSurfers.Core
 
             if (runner != null)
             {
-                runner.Jumped += () => audioManager?.PlayJump();
+                runner.Jumped += () => { audioManager?.PlayJump(); ReportWebEvent(2, 1); };
                 runner.Landed += () =>
                 {
                     audioManager?.PlayLand();
                     vfxPool?.PlayLandingDust(runner.transform.position);
                 };
                 runner.Rolled += () => audioManager?.PlayRoll();
-                runner.LaneSwitched += () => audioManager?.PlayLaneSwitch();
+                runner.LaneSwitched += () => { audioManager?.PlayLaneSwitch(); ReportWebEvent(1, runner.CurrentLane); };
                 vfxPool?.AttachPlayerTrails(runner.transform);
             }
 
             SpawnSelectedCharacter((CharacterId)SaveData.Current.selectedCharacter);
             ResetToTitleState();
+            _started = true;
+            if (_webBoardRequested)
+            {
+                _webBoardRequested = false;
+                BoardTrainFromWeb();
+            }
         }
 
         public void SpawnSelectedCharacter(CharacterId id)
@@ -140,6 +171,7 @@ namespace SansadSurfers.Core
             vfxPool?.SetJetpackTrailActive(false);
 
             SetState(GameState.Title);
+            cameraRig?.ResetCameraImmediate();
             audioManager?.PlayMenuAmbience();
         }
 
@@ -158,6 +190,7 @@ namespace SansadSurfers.Core
             if (trackGenerator != null && runner != null) trackGenerator.InitializeGenerator(runner.transform);
 
             SetState(GameState.Playing);
+            cameraRig?.ResetCameraImmediate();
             audioManager?.PlayStartWhistleAndMusic();
             audioManager?.PlayCharacterBark();
         }
@@ -172,10 +205,25 @@ namespace SansadSurfers.Core
             }
             else if (State == GameState.Paused)
             {
-                Time.timeScale = 1f;
-                SetState(GameState.Playing);
-                audioManager?.SetPausedDuck(false);
+                if (!IsResuming) _resumeRoutine = StartCoroutine(ResumeCountdownRoutine());
             }
+        }
+
+        private IEnumerator ResumeCountdownRoutine()
+        {
+            IsResuming = true;
+            for (int count = 3; count > 0; count--)
+            {
+                ResumeCountdown = count;
+                yield return new WaitForSecondsRealtime(1f);
+            }
+            IsResuming = false;
+            ResumeCountdown = 0;
+            _resumeRoutine = null;
+            runnerInput?.ClearBuffer();
+            Time.timeScale = 1f;
+            SetState(GameState.Playing);
+            audioManager?.SetPausedDuck(false);
         }
 
         private void HandlePauseToggle()
@@ -188,6 +236,11 @@ namespace SansadSurfers.Core
 
         private void ClearRunValues()
         {
+            if (_resumeRoutine != null) StopCoroutine(_resumeRoutine);
+            _resumeRoutine = null;
+            IsResuming = false;
+            ResumeCountdown = 0;
+            _speedMilestone = 0;
             RunScore = 0;
             RunCoins = 0;
             CoinCombo = 0;
@@ -203,6 +256,58 @@ namespace SansadSurfers.Core
             IsNewHighScoreThisRun = false;
         }
 
+        private void FixedUpdate()
+        {
+            if (State != GameState.Playing) return;
+            float dt = Time.fixedDeltaTime;
+
+            TickPowerUpTimers(dt);
+
+            if (_comboResetTimer > 0f)
+            {
+                _comboResetTimer -= dt;
+                if (_comboResetTimer <= 0f) CoinCombo = 0;
+            }
+
+            _ambientEggTimer -= dt;
+            if (_ambientEggTimer <= 0f)
+            {
+                _ambientEggTimer = UnityEngine.Random.Range(16f, 26f);
+                audioManager?.PlayStationEasterEgg();
+            }
+
+            if (runner != null)
+            {
+                runner.StepSimulation(dt, true);
+                if (State != GameState.Playing) return;
+                _rawScoreAccum += runner.CurrentSpeed * dt * 1.4f * ActiveMultiplier;
+                RunScore = Mathf.FloorToInt(_rawScoreAccum) + RunCoins * 10 * ActiveMultiplier;
+                if (_speedMilestone == 0 && runner.CurrentSpeed >= 18f)
+                {
+                    _speedMilestone = 1;
+                    uiManager?.ShowBanner("EXPRESS!");
+                }
+                else if (_speedMilestone == 1 && runner.CurrentSpeed >= 22f)
+                {
+                    _speedMilestone = 2;
+                    uiManager?.ShowBanner("SUPERFAST!");
+                }
+                else if (_speedMilestone == 2 && runner.CurrentSpeed >= 26f)
+                {
+                    _speedMilestone = 3;
+                    uiManager?.ShowBanner("RAJDHANI!");
+                }
+            }
+            if (guardChaser != null)
+            {
+                guardChaser.TickChaser(dt, true);
+            }
+            if (trackGenerator != null)
+            {
+                trackGenerator.UpdateTrack(runner);
+            }
+        }
+
         private void Update()
         {
             if (_hitStopTimer > 0f)
@@ -215,43 +320,15 @@ namespace SansadSurfers.Core
             }
 
             bool isPlaying = State == GameState.Playing;
-            float dt = Time.deltaTime;
-
-            if (isPlaying)
-            {
-                TickPowerUpTimers(dt);
-
-                if (_comboResetTimer > 0f)
-                {
-                    _comboResetTimer -= dt;
-                    if (_comboResetTimer <= 0f) CoinCombo = 0;
-                }
-
-                _ambientEggTimer -= dt;
-                if (_ambientEggTimer <= 0f)
-                {
-                    _ambientEggTimer = UnityEngine.Random.Range(16f, 26f);
-                    audioManager?.PlayStationEasterEgg();
-                }
-
-                if (runner != null)
-                {
-                    _rawScoreAccum += runner.CurrentSpeed * dt * 1.4f * ActiveMultiplier;
-                    RunScore = Mathf.FloorToInt(_rawScoreAccum) + RunCoins * 10 * ActiveMultiplier;
-                }
-            }
+            float animDt = isPlaying ? Time.deltaTime : Time.unscaledDeltaTime;
 
             if (runner != null)
             {
-                runner.StepSimulation(isPlaying ? dt : Time.unscaledDeltaTime, isPlaying);
+                runner.StepVisualAnimator(animDt, isPlaying);
             }
-            if (guardChaser != null)
+            if (!isPlaying && guardChaser != null)
             {
-                guardChaser.TickChaser(isPlaying ? dt : Time.unscaledDeltaTime, isPlaying);
-            }
-            if (trackGenerator != null && isPlaying)
-            {
-                trackGenerator.UpdateTrack(runner);
+                guardChaser.TickChaser(Time.unscaledDeltaTime, false);
             }
 
             if (audioManager != null && runner != null)
@@ -302,10 +379,32 @@ namespace SansadSurfers.Core
         public void NotifyCoinCollected(Vector3 pos)
         {
             RunCoins += 1;
+            ReportWebEvent(3, RunCoins);
             CoinCombo = Mathf.Min(12, CoinCombo + 1);
             _comboResetTimer = 1.4f;
             vfxPool?.PlayCoinBurst(pos);
             audioManager?.PlayCoinPickup(CoinCombo);
+        }
+
+        public void NotifyNearMiss()
+        {
+            if (State != GameState.Playing) return;
+            _rawScoreAccum += 25f;
+            uiManager?.ShowBanner("CLOSE CALL +25");
+        }
+
+        public void BoardTrainFromWeb()
+        {
+            audioManager?.UnlockWebAudio();
+            if (!_started)
+            {
+                _webBoardRequested = true;
+                return;
+            }
+            SaveData.Current.disclaimerAccepted = true;
+            SaveData.Save();
+            uiManager?.AcceptWebBoarding();
+            StartNewRun();
         }
 
         public void NotifyPowerUpCollected(PowerUpType pType, Vector3 pos)
@@ -341,9 +440,9 @@ namespace SansadSurfers.Core
             audioManager?.PlayCharacterBark();
         }
 
-        public void NotifyTrainHorn()
+        public void NotifyTrainHorn(Vector3 position)
         {
-            audioManager?.PlayTrainHorn();
+            audioManager?.PlayTrainHorn(position);
         }
 
         public void NotifyAutoShieldBroken(Vector3 pos)
@@ -357,6 +456,7 @@ namespace SansadSurfers.Core
 
         public void NotifyStumble()
         {
+            audioManager?.SetStumbleDuck();
             if (runner != null) runner.SetStumbled(true);
             guardChaser?.TriggerStumbleChase();
             TriggerHitStop(0.055f);
@@ -400,6 +500,7 @@ namespace SansadSurfers.Core
         private void SetState(GameState next)
         {
             State = next;
+            ReportWebEvent(0, (int)next);
             StateChanged?.Invoke(next);
         }
     }

@@ -13,10 +13,10 @@ namespace SansadSurfers.Player
         public float aerialHeightBonus = 1.8f;
 
         [Header("Title Orbit")]
-        public Vector3 titleFocusOffset = new Vector3(0.45f, 1.05f, 0.2f);
-        public float titleOrbitRadius = 4.2f;
-        public float titleOrbitHeight = 2.0f;
-        public float titleOrbitSpeed = 0.16f;
+        public Vector3 titleFocusOffset = new Vector3(0.15f, 0.92f, 0.1f);
+        public float titleOrbitRadius = 3.8f;
+        public float titleOrbitHeight = 1.85f;
+        public float titleOrbitSpeed = 0.20f;
 
         [Header("FOV & Shake")]
         public float baseFov = 56f;
@@ -25,9 +25,10 @@ namespace SansadSurfers.Player
         public bool IsShowcaseMode { get; set; }
 
         private Camera _cam;
+        private RunnerController _runner;
+        private Transform _cachedTarget;
         private float _shakeTrauma;
-        private float _orbitAngle = -2.45f;
-        private Vector3 _smoothedPos;
+        private float _orbitTime;
 
         private void Awake()
         {
@@ -37,7 +38,26 @@ namespace SansadSurfers.Player
 
         public void AddShake(float amount)
         {
+            if (!SaveData.Current.screenShake) return;
             _shakeTrauma = Mathf.Clamp01(_shakeTrauma + amount);
+        }
+
+        public void ResetCameraImmediate()
+        {
+            _shakeTrauma = 0f;
+            _orbitTime = 0f;
+            if (target == null) return;
+            var state = GameManager.Instance != null ? GameManager.Instance.State : GameState.Title;
+            if (state == GameState.Title)
+            {
+                transform.position = target.position + new Vector3(0.55f, titleOrbitHeight, titleOrbitRadius);
+                transform.LookAt(target.position + titleFocusOffset);
+            }
+            else
+            {
+                transform.position = target.position + gameplayOffset;
+                transform.LookAt(target.position + lookOffset);
+            }
         }
 
         private void LateUpdate()
@@ -56,26 +76,24 @@ namespace SansadSurfers.Player
 
         private void UpdateTitleCamera()
         {
-            _orbitAngle += Time.unscaledDeltaTime * (IsShowcaseMode ? 0.45f : titleOrbitSpeed);
+            _orbitTime += Time.unscaledDeltaTime * (IsShowcaseMode ? 0.55f : titleOrbitSpeed);
             if (IsShowcaseMode)
             {
-                // Shift target focus right (-X in cam looking -Z moves model onto left screen third!)
                 Vector3 focus = target.position + new Vector3(-0.92f, 0.86f, 0f);
-                Vector3 desiredPos = target.position + new Vector3(-0.92f + Mathf.Sin(_orbitAngle) * 0.35f, 1.42f, 3.25f);
-                _smoothedPos = Vector3.Lerp(transform.position, desiredPos, Time.unscaledDeltaTime * 6f);
-                transform.position = _smoothedPos;
+                Vector3 desiredPos = target.position + new Vector3(-0.92f + Mathf.Sin(_orbitTime) * 0.45f, 1.48f, 3.35f);
+                transform.position = Vector3.Lerp(transform.position, desiredPos, Time.unscaledDeltaTime * 6f);
                 transform.LookAt(focus);
                 if (_cam != null) _cam.fieldOfView = Mathf.Lerp(_cam.fieldOfView, 44f, Time.unscaledDeltaTime * 6f);
                 return;
             }
 
+            // Gentle front-3/4 arc strictly in front of the runner (+Z in Unity) so camera never goes behind head!
             Vector3 titleFocus = target.position + titleFocusOffset;
-            float cx = Mathf.Sin(_orbitAngle) * 1.15f + 0.55f;
-            float cz = Mathf.Abs(Mathf.Cos(_orbitAngle)) * titleOrbitRadius;
+            float cx = Mathf.Sin(_orbitTime) * 1.1f + 0.35f;
+            float cz = Mathf.Lerp(titleOrbitRadius - 0.35f, titleOrbitRadius + 0.45f, 0.5f + 0.5f * Mathf.Cos(_orbitTime * 0.7f));
             Vector3 desired = target.position + new Vector3(cx, titleOrbitHeight, cz);
 
-            _smoothedPos = Vector3.Lerp(transform.position, desired, Time.unscaledDeltaTime * 5f);
-            transform.position = _smoothedPos;
+            transform.position = Vector3.Lerp(transform.position, desired, Time.unscaledDeltaTime * 5f);
             transform.LookAt(titleFocus);
 
             if (_cam != null)
@@ -86,7 +104,12 @@ namespace SansadSurfers.Player
 
         private void UpdateGameplayCamera()
         {
-            var runner = target.GetComponent<RunnerController>();
+            if (_cachedTarget != target)
+            {
+                _cachedTarget = target;
+                _runner = target.GetComponent<RunnerController>();
+            }
+            var runner = _runner;
             float followX = target.position.x * lateralFollowRatio;
             float followY = target.position.y * 0.72f + (runner != null && runner.IsJetpackActive ? aerialHeightBonus : 0f);
             Vector3 desiredPos = new Vector3(followX, followY, target.position.z) + gameplayOffset;

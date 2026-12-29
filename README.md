@@ -18,7 +18,7 @@ An upbeat, comical 3D Indian-railway endless runner built in **Unity 6.3 LTS (`6
 | Roll / Dive | `Down` Arrow or `S` | Swipe Down |
 | Flying Auto-Rickshaw Shield | `Space` | Double-Tap or On-Screen `AUTO` Button |
 | Pause / Resume | `P` or `Esc` | Top-Right `\|\|` Button |
-| Quick Start / Retry | `Enter` | On-Screen `BOARD EXPRESS` / `RUN AGAIN` |
+| Quick Start / Retry | `Enter` | On-Screen `BOARD TRAIN` / `RUN AGAIN` |
 
 *(Includes input buffering and coyote time for crisp Subway Surfers-style lane swaps and ramp jumps.)*
 
@@ -48,13 +48,14 @@ Unlockable purely via in-game **Kursi Coins** collected during runs (zero pay-to
 ## Architecture, Art & Audio Audit
 
 - **3D Pipeline:** All 25 character, train, environment, and power-up meshes modeled procedurally in Blender 5.3 with clean hierarchy pivots and rendered via a custom curved-world cel-shader ([SansadToonCurved.shader](Assets/Shaders/SansadToonCurved.shader)) & golden-hour gradient sky ([SansadSkyGradient.shader](Assets/Shaders/SansadSkyGradient.shader)).
-- **Audio Pipeline (`audio-mcp` Audited):** 22 locally synthesized WAV assets (`bgm_sansad_express` 125 BPM tabla/dholak/sitar/brass loop, dual-tone WDM/WAP locomotive horn, RPF brass whistle, auto-rickshaw horn, ascending coin chime, Simlish-style cartoon gibberish barks, chai bell, cow moo) — full measurements in [Docs/AUDIO_AUDIT.md](Docs/AUDIO_AUDIT.md).
+- **Audio Pipeline:** 22 WAV assets audited with Python. See [Docs/AUDIO_AUDIT.md](Docs/AUDIO_AUDIT.md) for measurements.
+- **WebGL Performance:** See [Docs/PERFORMANCE.md](Docs/PERFORMANCE.md) and [Docs/SCENE_METRICS.json](Docs/SCENE_METRICS.json).
 - **Design Documentation:** [Docs/DESIGN_REFERENCES.md](Docs/DESIGN_REFERENCES.md) & [Docs/DESIGN_BIBLE.md](Docs/DESIGN_BIBLE.md).
 - **Automated Tests:** EditMode ([SansadEditTests.cs](Assets/Tests/EditMode/SansadEditTests.cs)) & PlayMode ([SansadPlayTests.cs](Assets/Tests/PlayMode/SansadPlayTests.cs)), plus WebGL headless Chromium Playwright verification.
 
 ## GitHub Actions CI/CD Auto-Deploy Setup
 
-This repository includes a verified live build on the `gh-pages` branch so the game plays immediately. To enable automatic cloud rebuilds on every push to `main`:
+The `gh-pages` branch contains the published build. The local release builder is available under Tools → Sansad Surfers → Build WebGL. The resulting player can be published to the existing Pages branch. To enable automatic cloud rebuilds on every push to `main`:
 
 1. Obtain your base64/XML `UNITY_LICENSE` (Unity Personal `.ulf`) following [GameCI Activation](https://game.ci/docs/github/activation).
 2. In **Repository Settings → Secrets and variables → Actions**, add `UNITY_LICENSE` (and optionally `UNITY_EMAIL` / `UNITY_PASSWORD`).

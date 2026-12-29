@@ -1,0 +1,15 @@
+{
+    "originalChunk": {
+        "enabledRenderers": 221,
+        "materialSlots": 221,
+        "triangles": 17272,
+        "vertices": 9524
+    },
+    "currentChunk": {
+        "enabledRenderers": 48,
+        "materialSlots": 85,
+        "triangles": 20996,
+        "vertices": 16398
+    },
+    "scope": "Enabled renderers in one prefab before camera culling and batching. Material slots are an upper-bound draw estimate."
+}

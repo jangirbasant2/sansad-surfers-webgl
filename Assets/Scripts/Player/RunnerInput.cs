@@ -29,6 +29,7 @@ namespace SansadSurfers.Player
         {
             public BufferedAction action;
             public float expiresAt;
+            public int frame;
         }
 
         private readonly Queue<QueuedAction> _queue = new Queue<QueuedAction>();
@@ -69,6 +70,8 @@ namespace SansadSurfers.Player
         public void ClearBuffer()
         {
             _queue.Clear();
+            _pointerDown = false;
+            _swipeConsumed = false;
         }
 
         public bool TryConsume(out BufferedAction action)
@@ -85,17 +88,22 @@ namespace SansadSurfers.Player
 
         private void Enqueue(BufferedAction action)
         {
+            if (_queue.Count >= 4) _queue.Dequeue();
             _queue.Enqueue(new QueuedAction
             {
                 action = action,
-                expiresAt = Time.unscaledTime + bufferWindowSeconds
+                expiresAt = Time.unscaledTime + bufferWindowSeconds,
+                frame = Time.frameCount
             });
         }
 
         private void PruneExpired()
         {
             float now = Time.unscaledTime;
-            while (_queue.Count > 0 && _queue.Peek().expiresAt < now)
+            // Give the next physics step a chance to consume input even when a
+            // single WebGL frame takes longer than the time-based buffer.
+            while (_queue.Count > 0 && _queue.Peek().expiresAt < now &&
+                   Time.frameCount > _queue.Peek().frame + 1)
             {
                 _queue.Dequeue();
             }
@@ -183,7 +191,8 @@ namespace SansadSurfers.Player
         private void CheckSwipe(Vector2 pos)
         {
             Vector2 delta = pos - _pointerStart;
-            if (delta.magnitude < swipeThresholdPixels) return;
+            float threshold = Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) * 0.045f, swipeThresholdPixels, 80f);
+            if (delta.sqrMagnitude < threshold * threshold) return;
 
             _swipeConsumed = true;
             if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))

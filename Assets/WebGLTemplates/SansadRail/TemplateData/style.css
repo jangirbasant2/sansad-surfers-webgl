@@ -138,6 +138,42 @@ html, body {
   color: #4a4d66;
 }
 
+#board-train {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 20px;
+  border: 3px solid #1d2036;
+  border-radius: 12px;
+  background: #ff6d1f;
+  color: #1d2036;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #1d2036;
+}
+
+#board-train:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.controls-mini {
+  display: grid;
+  gap: 5px;
+  margin-top: 17px;
+  color: #263359;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@media (max-height: 480px) {
+  .ticket-card { padding: 12px 18px; }
+  .subtitle, .disclaimer-mini { margin-bottom: 6px; }
+  #board-train { margin-top: 8px; padding: 8px; }
+  .controls-mini { margin-top: 8px; }
+}
+
 #unity-warning {
   position: fixed;
   top: 14px;

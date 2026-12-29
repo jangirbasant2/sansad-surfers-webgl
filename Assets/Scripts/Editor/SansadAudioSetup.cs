@@ -29,7 +29,7 @@ namespace SansadSurfers.EditorTools
                 imp.ambisonic = false;
 
                 var settings = imp.defaultSampleSettings;
-                settings.loadType = isLoop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                settings.loadType = isMusic ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 settings.quality = isMusic ? 0.65f : 0.72f;
                 settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;

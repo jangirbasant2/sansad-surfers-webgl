@@ -4,6 +4,7 @@ using SansadSurfers.Core;
 
 namespace SansadSurfers.World
 {
+    [RequireComponent(typeof(Rigidbody))]
     public class TrainMover : MonoBehaviour
     {
         public bool isMoving;
@@ -13,13 +14,58 @@ namespace SansadSurfers.World
         public TrainVariant variant = TrainVariant.VandeBharatBlue;
 
         private readonly List<Transform> _axles = new List<Transform>();
+        private Rigidbody _rb;
         private Transform _player;
         private bool _hornPlayed;
         private Vector3 _startLocalPos;
+        private GameObject _warning;
+        private static Mesh _warningMesh;
+        private static Material _warningMaterial;
 
         private void Awake()
         {
+            _rb = GetComponent<Rigidbody>();
+            if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
+            _rb.isKinematic = true;
+            _rb.useGravity = false;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
+            _rb.constraints = RigidbodyConstraints.FreezeRotation;
             CacheAxles(transform);
+            CreateWarning();
+        }
+
+        private void CreateWarning()
+        {
+            if (_warningMesh == null)
+            {
+                var vertices = new List<Vector3>();
+                var triangles = new List<int>();
+                for (int i = 0; i < 3; i++)
+                {
+                    float z = -8.1f - i * 1.5f;
+                    int n = vertices.Count;
+                    vertices.AddRange(new[] { new Vector3(-0.8f, 0.08f, z + 0.5f), new Vector3(0, 0.08f, z - 0.3f),
+                        new Vector3(0, 0.08f, z + 0.08f), new Vector3(-0.8f, 0.08f, z + 0.88f),
+                        new Vector3(0.8f, 0.08f, z + 0.5f), new Vector3(0.8f, 0.08f, z + 0.88f) });
+                    triangles.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3,
+                        n + 1, n + 4, n + 5, n + 1, n + 5, n + 2 });
+                }
+                _warningMesh = new Mesh { name = "Train warning arrows" };
+                _warningMesh.SetVertices(vertices);
+                _warningMesh.SetTriangles(triangles, 0);
+                _warningMesh.RecalculateNormals();
+                _warningMaterial = new Material(Shader.Find("SansadSurfers/ToonCurved"));
+                _warningMaterial.SetColor("_BaseColor", Palette.StationYellow);
+                _warningMaterial.SetColor("_EmissionColor", Palette.MarigoldGold * 0.3f);
+                _warningMaterial.SetFloat("_OutlineWidth", 0f);
+            }
+            _warning = new GameObject("Oncoming train arrows");
+            _warning.transform.SetParent(transform, false);
+            _warning.AddComponent<MeshFilter>().sharedMesh = _warningMesh;
+            var renderer = _warning.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _warningMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _warning.SetActive(false);
         }
 
         private void CacheAxles(Transform parent)
@@ -37,8 +83,36 @@ namespace SansadSurfers.World
             isMoving = moving;
             moveSpeed = speed;
             _hornPlayed = false;
+            if (_warning != null) _warning.SetActive(moving);
             _startLocalPos = localPos;
             transform.localPosition = localPos;
+            if (_rb != null)
+            {
+                _rb.position = transform.position;
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (!isMoving || _player == null) return;
+            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
+
+            float dz = transform.position.z - _player.position.z;
+            if (dz < activationDistance && dz > -22f)
+            {
+                float step = moveSpeed * Time.fixedDeltaTime;
+                Vector3 nextWorld = (_rb != null ? _rb.position : transform.position) + Vector3.back * step;
+                if (_rb != null)
+                    _rb.MovePosition(nextWorld);
+                else
+                    transform.position = nextWorld;
+
+                if (!_hornPlayed && dz <= hornDistance && dz > 0f)
+                {
+                    _hornPlayed = true;
+                    GameManager.Instance?.NotifyTrainHorn(transform.position);
+                }
+            }
         }
 
         private void Update()
@@ -47,20 +121,12 @@ namespace SansadSurfers.World
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
 
             float dz = transform.position.z - _player.position.z;
-            if (dz < activationDistance && dz > -20f)
+            if (dz < activationDistance && dz > -22f)
             {
-                transform.localPosition += Vector3.back * (moveSpeed * Time.deltaTime);
-
                 float wheelSpin = (moveSpeed / 0.30f) * Mathf.Rad2Deg * Time.deltaTime;
                 for (int i = 0; i < _axles.Count; i++)
                 {
                     if (_axles[i] != null) _axles[i].Rotate(-wheelSpin, 0f, 0f, Space.Self);
-                }
-
-                if (!_hornPlayed && dz <= hornDistance && dz > 0f)
-                {
-                    _hornPlayed = true;
-                    GameManager.Instance?.NotifyTrainHorn();
                 }
             }
         }

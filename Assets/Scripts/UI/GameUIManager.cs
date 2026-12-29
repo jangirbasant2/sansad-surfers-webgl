@@ -19,6 +19,7 @@ namespace SansadSurfers.UI
             public GameObject root;
             public UnityEngine.UI.Image fillRing;
             public TextMeshProUGUI timerText;
+            [NonSerialized] public int lastSecond = -1;
         }
 
         [Header("Top-Level Screen Panels")]
@@ -110,10 +111,24 @@ namespace SansadSurfers.UI
 
         private int _browseCharIndex;
         private int _lastDisplayedCoins = -1;
+        private int _lastDisplayedScore = -1;
+        private int _lastDisplayedBest = -1;
+        private int _lastAutoSecond = -1;
+        private int _lastAutoState = -1;
         private float _coinBumpTimer;
         private float _hintFadeTimer;
         private bool _settingsFromPause;
         private bool _updatingSliders;
+        private UnityEngine.UI.Slider _masterSlider;
+        private TextMeshProUGUI _masterLabel;
+        private UnityEngine.UI.Button _qualityButton;
+        private UnityEngine.UI.Button _shakeButton;
+        private TextMeshProUGUI _qualityLabel;
+        private TextMeshProUGUI _shakeLabel;
+        private TextMeshProUGUI _countdownText;
+        private TextMeshProUGUI _bannerText;
+        private Coroutine _bannerRoutine;
+        private int _lastCountdown;
 
         private const string SatireTitleEn = "PUBLIC SATIRE & PARODY NOTICE";
         private const string SatireBodyEn =
@@ -133,6 +148,15 @@ namespace SansadSurfers.UI
 
         private void Start()
         {
+            CreateSettingsExtras();
+            CreateGameOverlays();
+            var graphics = GetComponentsInChildren<UnityEngine.UI.Graphic>(true);
+            for (int i = 0; i < graphics.Length; i++)
+                if (graphics[i].GetComponentInParent<UnityEngine.UI.Selectable>() == null)
+                    graphics[i].raycastTarget = false;
+            IsolateHudText(hudScoreText);
+            IsolateHudText(hudBestText);
+            IsolateHudText(hudCoinsText);
             WireButtonListeners();
 
             if (GameManager.Instance != null)
@@ -152,6 +176,150 @@ namespace SansadSurfers.UI
                 SetGroupVisible(satirePanel, false, instant: true);
             }
             SetGroupVisible(fadeOverlay, false, instant: true);
+        }
+
+        private static void SetTopPosition(RectTransform rect, float y)
+        {
+            if (rect == null) return;
+            Vector2 p = rect.anchoredPosition;
+            p.y = y;
+            rect.anchoredPosition = p;
+        }
+
+        private static void MoveRow(Transform card, string name, float y)
+        {
+            var cap = card.Find(name + "_Cap");
+            var slider = card.Find(name + "_Slider");
+            var button = card.Find(name + "_MuteBtn");
+            if (cap != null) SetTopPosition(cap as RectTransform, y);
+            if (slider != null) SetTopPosition(slider as RectTransform, y - 56f);
+            if (button != null) SetTopPosition(button as RectTransform, y - 24f);
+        }
+
+        private void CreateSettingsExtras()
+        {
+            if (settingsMusicSlider == null || settingsMusicMuteButton == null || settingsLangToggleButton == null) return;
+            Transform card = settingsMusicSlider.transform.parent;
+            if (card == null || card.Find("MasterRow_Slider") != null) return;
+            var rect = card as RectTransform;
+            if (rect != null) rect.sizeDelta = new Vector2(rect.sizeDelta.x, 760f);
+            var musicCap = card.Find("MusicRow_Cap");
+            if (musicCap != null)
+            {
+                var cap = Instantiate(musicCap.gameObject, card);
+                cap.name = "MasterRow_Cap";
+                cap.GetComponent<TextMeshProUGUI>().text = "MASTER VOLUME";
+            }
+            _masterSlider = Instantiate(settingsMusicSlider, card);
+            _masterSlider.name = "MasterRow_Slider";
+            var masterButton = Instantiate(settingsMusicMuteButton, card);
+            masterButton.name = "MasterRow_MuteBtn";
+            _masterLabel = masterButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            MoveRow(card, "MasterRow", -105f);
+            MoveRow(card, "MusicRow", -215f);
+            MoveRow(card, "SfxRow", -325f);
+            _qualityButton = Instantiate(settingsLangToggleButton, card);
+            _qualityButton.name = "QualityButton";
+            _shakeButton = Instantiate(settingsLangToggleButton, card);
+            _shakeButton.name = "ShakeButton";
+            _qualityLabel = _qualityButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            _shakeLabel = _shakeButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            PlaceSettingButton(_qualityButton, false, -465f);
+            PlaceSettingButton(_shakeButton, true, -465f);
+            var langCap = card.Find("LangCap");
+            if (langCap != null) SetTopPosition(langCap as RectTransform, -565f);
+            SetTopPosition(settingsLangToggleButton.transform as RectTransform, -559f);
+            _masterSlider.onValueChanged.AddListener(v =>
+            {
+                if (_updatingSliders) return;
+                SaveData.Current.masterVolume = v;
+                AudioManager.Instance?.ApplyVolumeSettings();
+                SaveData.Save();
+                if (_masterLabel != null) _masterLabel.text = Mathf.RoundToInt(v * 100f) + "%";
+            });
+            masterButton.onClick.AddListener(() =>
+            {
+                SaveData.Current.masterVolume = SaveData.Current.masterVolume > 0f ? 0f : 1f;
+                AudioManager.Instance?.ApplyVolumeSettings();
+                SaveData.Save();
+                RefreshSettingsLabels();
+            });
+            _qualityButton.onClick.AddListener(() =>
+            {
+                WebPerformanceSettings.SetHighQuality(!SaveData.Current.highQuality);
+                RefreshSettingsLabels();
+            });
+            _shakeButton.onClick.AddListener(() =>
+            {
+                SaveData.Current.screenShake = !SaveData.Current.screenShake;
+                SaveData.Save();
+                RefreshSettingsLabels();
+            });
+            RefreshSettingsLabels();
+        }
+
+        private static void PlaceSettingButton(UnityEngine.UI.Button button, bool right, float y)
+        {
+            var r = button.transform as RectTransform;
+            if (r == null) return;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(right ? 1f : 0f, 1f);
+            r.anchoredPosition = new Vector2(right ? -48f : 48f, y);
+            r.sizeDelta = new Vector2(290f, 58f);
+        }
+
+        private TextMeshProUGUI MakeOverlayText(string name, float y, float size)
+        {
+            if (hudPanel == null || hudPanel.transform.parent == null) return null;
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(hudPanel.transform.parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, y);
+            rect.sizeDelta = new Vector2(620f, 130f);
+            var text = go.GetComponent<TextMeshProUGUI>();
+            if (hudScoreText != null) text.font = hudScoreText.font;
+            text.fontSize = size;
+            text.fontStyle = FontStyles.Bold;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = Palette.StationYellow;
+            text.outlineWidth = 0.22f;
+            text.outlineColor = Palette.UIInkDark;
+            text.raycastTarget = false;
+            go.SetActive(false);
+            return text;
+        }
+
+        private void CreateGameOverlays()
+        {
+            _countdownText = MakeOverlayText("Resume countdown", 0f, 92f);
+            _bannerText = MakeOverlayText("Run banner", 180f, 44f);
+        }
+
+        public void ShowBanner(string message)
+        {
+            if (_bannerText == null) return;
+            if (_bannerRoutine != null) StopCoroutine(_bannerRoutine);
+            _bannerRoutine = StartCoroutine(BannerRoutine(message));
+        }
+
+        private IEnumerator BannerRoutine(string message)
+        {
+            _bannerText.text = message;
+            _bannerText.gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(1.15f);
+            _bannerText.gameObject.SetActive(false);
+            _bannerRoutine = null;
+        }
+
+        public void AcceptWebBoarding()
+        {
+            SetGroupVisible(satirePanel, false, instant: true);
+        }
+
+        private static void IsolateHudText(TextMeshProUGUI text)
+        {
+            if (text != null && text.GetComponent<Canvas>() == null)
+                text.gameObject.AddComponent<Canvas>();
         }
 
         private void OnDestroy()
@@ -319,6 +487,22 @@ namespace SansadSurfers.UI
             var gm = GameManager.Instance;
             if (gm == null) return;
 
+            if (_countdownText != null)
+            {
+                if (_countdownText.gameObject.activeSelf != gm.IsResuming)
+                    _countdownText.gameObject.SetActive(gm.IsResuming);
+                if (gm.IsResuming)
+                {
+                    SetGroupVisible(pausePanel, false, instant: true);
+                    if (_lastCountdown != gm.ResumeCountdown)
+                    {
+                        _lastCountdown = gm.ResumeCountdown;
+                        _countdownText.text = gm.ResumeCountdown.ToString();
+                    }
+                }
+                else _lastCountdown = 0;
+            }
+
             if (gm.State == GameState.Title && titlePromptText != null)
             {
                 float alpha = 0.55f + 0.45f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.8f));
@@ -394,6 +578,8 @@ namespace SansadSurfers.UI
             {
                 _hintFadeTimer = 4.5f;
                 _lastDisplayedCoins = -1;
+                _lastDisplayedScore = -1;
+                _lastDisplayedBest = -1;
             }
 
             RefreshAll();
@@ -413,7 +599,7 @@ namespace SansadSurfers.UI
                 titleSelectedNetaText.text = $"SELECTED: {spec.displayName.ToUpperInvariant()}";
             }
             if (titleAudioToggleLabel != null) titleAudioToggleLabel.text = muteTxt;
-            if (hudMuteLabel != null) hudMuteLabel.text = anyMuted ? "MUTE" : "SFX";
+            if (hudMuteLabel != null) hudMuteLabel.text = anyMuted ? "OFF" : "ON";
 
             RefreshCharacterCard();
             RefreshSettingsLabels();
@@ -436,8 +622,17 @@ namespace SansadSurfers.UI
 
         private void UpdateLiveHud(GameManager gm)
         {
-            if (hudScoreText != null) hudScoreText.text = $"{gm.RunScore:D6}";
-            if (hudBestText != null) hudBestText.text = $"BEST {Mathf.Max(SaveData.Current.highScore, gm.RunScore):N0}";
+            if (hudScoreText != null && gm.RunScore != _lastDisplayedScore)
+            {
+                _lastDisplayedScore = gm.RunScore;
+                hudScoreText.text = $"{gm.RunScore:D6}";
+            }
+            int best = Mathf.Max(SaveData.Current.highScore, gm.RunScore);
+            if (hudBestText != null && best != _lastDisplayedBest)
+            {
+                _lastDisplayedBest = best;
+                hudBestText.text = $"BEST {best:N0}";
+            }
             if (hudCoinsText != null)
             {
                 if (gm.RunCoins != _lastDisplayedCoins)
@@ -452,7 +647,7 @@ namespace SansadSurfers.UI
                     float s = 1f + 0.22f * Mathf.Clamp01(_coinBumpTimer / 0.14f);
                     hudCoinsText.transform.localScale = new Vector3(s, s, 1f);
                 }
-                else
+                else if (hudCoinsText.transform.localScale != Vector3.one)
                 {
                     hudCoinsText.transform.localScale = Vector3.one;
                 }
@@ -497,25 +692,30 @@ namespace SansadSurfers.UI
             // Flying Auto-Rickshaw Shield Radial
             if (hudAutoButton != null && hudAutoFillRing != null && hudAutoLabel != null)
             {
+                int autoState = gm.AutoShieldTimer > 0f ? 1 : gm.AutoCooldownTimer > 0f ? 2 : 0;
+                int autoSecond = Mathf.CeilToInt(autoState == 1 ? gm.AutoShieldTimer : gm.AutoCooldownTimer);
+                bool updateLabel = autoState != _lastAutoState || autoSecond != _lastAutoSecond;
+                _lastAutoState = autoState;
+                _lastAutoSecond = autoSecond;
                 if (gm.AutoShieldTimer > 0f)
                 {
                     hudAutoFillRing.fillAmount = Mathf.Clamp01(gm.AutoShieldTimer / gm.flyingAutoDuration);
                     hudAutoFillRing.color = Palette.AutoGreen;
-                    hudAutoLabel.text = $"SHIELD\n{gm.AutoShieldTimer:F0}s";
+                    if (updateLabel) hudAutoLabel.text = $"SHIELD\n{autoSecond}s";
                     hudAutoButton.interactable = false;
                 }
                 else if (gm.AutoCooldownTimer > 0f)
                 {
                     hudAutoFillRing.fillAmount = Mathf.Clamp01(1f - gm.AutoCooldownTimer / (gm.flyingAutoDuration + gm.flyingAutoCooldown));
                     hudAutoFillRing.color = Palette.GalvanizedSteel;
-                    hudAutoLabel.text = $"WAIT\n{gm.AutoCooldownTimer:F0}s";
+                    if (updateLabel) hudAutoLabel.text = $"WAIT\n{autoSecond}s";
                     hudAutoButton.interactable = false;
                 }
                 else
                 {
                     hudAutoFillRing.fillAmount = 1f;
                     hudAutoFillRing.color = Palette.MarigoldGold;
-                    hudAutoLabel.text = "AUTO\n[SPACE]";
+                    if (updateLabel) hudAutoLabel.text = "AUTO\n[SPACE]";
                     hudAutoButton.interactable = true;
                 }
             }
@@ -529,7 +729,15 @@ namespace SansadSurfers.UI
             if (!active) return;
 
             if (w.fillRing != null) w.fillRing.fillAmount = Mathf.Clamp01(timer / Mathf.Max(0.1f, maxDuration));
-            if (w.timerText != null) w.timerText.text = $"{Mathf.CeilToInt(timer)}s";
+            if (w.timerText != null)
+            {
+                int seconds = Mathf.CeilToInt(timer);
+                if (seconds != w.lastSecond)
+                {
+                    w.lastSecond = seconds;
+                    w.timerText.text = $"{seconds}s";
+                }
+            }
         }
 
         public void OpenCharacters()
@@ -639,6 +847,10 @@ namespace SansadSurfers.UI
         {
             var save = SaveData.Current;
             _updatingSliders = true;
+            if (_masterSlider != null) _masterSlider.value = save.masterVolume;
+            if (_masterLabel != null) _masterLabel.text = save.masterVolume <= 0f ? "MUTED" : Mathf.RoundToInt(save.masterVolume * 100f) + "%";
+            if (_qualityLabel != null) _qualityLabel.text = save.highQuality ? "QUALITY: HIGH" : "QUALITY: LOW";
+            if (_shakeLabel != null) _shakeLabel.text = save.screenShake ? "SHAKE: ON" : "SHAKE: OFF";
             if (settingsMusicSlider != null) settingsMusicSlider.value = save.musicVolume;
             if (settingsSfxSlider != null) settingsSfxSlider.value = save.sfxVolume;
             _updatingSliders = false;

@@ -30,6 +30,7 @@ namespace SansadSurfers.World
         private float _nextSpawnZ;
         private int _chunkIndex;
         private System.Random _rng;
+        private bool _highScenery;
 
         private static readonly (string en, string hi)[] StationNames = new[]
         {
@@ -139,6 +140,7 @@ namespace SansadSurfers.World
             _rng = new System.Random(20261229);
             _nextSpawnZ = -18f;
             _chunkIndex = 0;
+            _highScenery = SaveData.Current.highQuality;
 
             for (int i = 0; i < ActiveAheadCount + 1; i++)
             {
@@ -172,24 +174,32 @@ namespace SansadSurfers.World
         {
             if (runner == null) return;
             float pz = runner.transform.position.z;
+            if (_highScenery != SaveData.Current.highQuality)
+            {
+                _highScenery = SaveData.Current.highQuality;
+                for (int i = 0; i < _activeChunks.Count; i++)
+                    _activeChunks[i].SetScenery(_activeChunks[i].SceneryIndex, _highScenery);
+            }
 
             if (sansadDomeHorizon != null)
             {
                 sansadDomeHorizon.position = new Vector3(0f, -4f, pz + 148f);
             }
 
-            // Magnet attraction check across active coins
-            if (runner.IsMagnetActive)
+            // Magnet attraction check + crisp near-proximity micro-arc across active coins
+            Vector3 playerFocus = runner.transform.position + Vector3.up * 0.85f;
+            for (int i = _activeCoins.Count - 1; i >= 0; i--)
             {
-                for (int i = _activeCoins.Count - 1; i >= 0; i--)
+                var c = _activeCoins[i];
+                if (c == null || !c.gameObject.activeInHierarchy) continue;
+                float dist = Vector3.Distance(c.transform.position, playerFocus);
+                if (runner.IsMagnetActive && dist < c.magnetPullRadius)
                 {
-                    var c = _activeCoins[i];
-                    if (c == null || !c.gameObject.activeInHierarchy) continue;
-                    float dist = Vector3.Distance(c.transform.position, runner.transform.position);
-                    if (dist < c.magnetPullRadius)
-                    {
-                        c.SetMagnetTarget(runner.transform);
-                    }
+                    c.SetMagnetTarget(runner.transform, c.magnetPullSpeed);
+                }
+                else if (dist < c.microMagnetRadius)
+                {
+                    c.SetMagnetTarget(runner.transform, 42f);
                 }
             }
 
@@ -213,6 +223,8 @@ namespace SansadSurfers.World
             var chunk = _chunkPool.Get();
             chunk.transform.position = new Vector3(0f, 0f, _nextSpawnZ);
             chunk.transform.rotation = Quaternion.identity;
+            chunk.SceneryIndex = _chunkIndex;
+            chunk.SetScenery(_chunkIndex, _highScenery);
 
             bool isStartChunk = _chunkIndex == 0;
             bool isStation = isStartChunk || (_chunkIndex % 3 == 0);
@@ -393,6 +405,7 @@ namespace SansadSurfers.World
             var tag = go.GetComponent<PooledPrefabTag>();
             if (tag == null) tag = go.AddComponent<PooledPrefabTag>();
             tag.sourcePrefab = prefab;
+            tag.RestoreObstacleColliders();
             chunk.activeSpawnedItems.Add(go);
             return go;
         }

@@ -17,6 +17,9 @@ namespace SansadSurfers.Core
         public bool sfxMuted;
         public bool disclaimerAccepted;
         public bool hindiMode;
+        public bool highQuality;
+        public bool screenShake = true;
+        public float masterVolume = 1f;
     }
 
     public static class SaveData

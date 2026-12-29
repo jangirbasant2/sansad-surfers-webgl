@@ -3,7 +3,12 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 2
-  tags: []
+  tags:
+  - Train
+  - Barrier
+  - Coin
+  - Powerup
+  - Ramp
   layers:
   - Default
   - TransparentFX
@@ -13,14 +18,14 @@ TagManager:
   - UI
   - 
   - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Player
+  - Train
+  - Barrier
+  - Ramp
+  - Coin
+  - Powerup
+  - Environment
+  - TrafficDecor
   - 
   - 
   - 

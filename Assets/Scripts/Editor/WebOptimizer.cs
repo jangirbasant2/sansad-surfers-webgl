@@ -22,7 +22,7 @@ namespace SansadSurfers.EditorTools
             PlayerSettings.WebGL.template = "PROJECT:SansadRail";
 
             PlayerSettings.stripEngineCode = true;
-            PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.High);
+            PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.Medium);
             PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);
 
             PlayerSettings.productName = "Sansad Surfers";
@@ -30,7 +30,7 @@ namespace SansadSurfers.EditorTools
             PlayerSettings.runInBackground = true;
             Application.targetFrameRate = -1;
 
-            UserBuildSettings.codeOptimization = WasmCodeOptimization.DiskSizeLTO;
+            UserBuildSettings.codeOptimization = WasmCodeOptimization.RuntimeSpeed;
 
             AssetDatabase.SaveAssets();
 
