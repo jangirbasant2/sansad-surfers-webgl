@@ -1,0 +1,41 @@
+{
+  "desktop_paces_cm_per_second": [
+    800,
+    810
+  ],
+  "desktop_hint_dismissed": true,
+  "reactions": [
+    {
+      "cause": 0,
+      "pose": 8,
+      "clip_ready": true,
+      "playback": true
+    },
+    {
+      "cause": 1,
+      "pose": 9,
+      "clip_ready": true,
+      "playback": true
+    },
+    {
+      "cause": 2,
+      "pose": 10,
+      "clip_ready": true,
+      "playback": true
+    },
+    {
+      "cause": 3,
+      "pose": 11,
+      "clip_ready": true,
+      "playback": true
+    },
+    {
+      "cause": 4,
+      "pose": 13,
+      "clip_ready": true,
+      "playback": true
+    }
+  ],
+  "mobile_hint_dismissed": true,
+  "errors": []
+}

@@ -32,13 +32,17 @@ namespace SansadSurfers.World
         private System.Random _rng;
         private bool _highScenery;
 
+        public static float WaveSpacing(float speed) => Mathf.Clamp(speed * 0.68f, 8f, 15.5f);
+
         private static readonly (string en, string hi)[] StationNames = new[]
         {
             ("SANSAD JUNCTION", "संसद जंक्शन"),
             ("JUMLA NAGAR", "जुमला नगर"),
             ("CHAI CHOWK", "चाय चौक"),
             ("KURSI NAGRI", "कुर्सी नगरी"),
-            ("LOKTANTRA TERMINUS", "लोकतंत्र टर्मिनस")
+            ("LOKTANTRA TERMINUS", "लोकतंत्र टर्मिनस"),
+            ("PLATFORM PATA NAHIN", "प्लेटफॉर्म पता नहीं"),
+            ("CHAI JUNCTION EAST WEST", "चाय जंक्शन ईस्ट वेस्ट")
         };
 
         public void InitializeGenerator(Transform playerTransform)
@@ -236,6 +240,24 @@ namespace SansadSurfers.World
                 // Clean safe opening runway with inviting Kursi Coins ahead of start pad (zLocal 24..34 => world +6..+16)
                 SpawnCoinLine(chunk, 0, 24f, 34f, 1.0f, 5);
             }
+            else if (_chunkIndex == 1)
+            {
+                // Introduce a single jump with two clear lanes and a visible coin trail.
+                SpawnBarrier(chunk, 0, 22f, highRoll: false);
+                SpawnCoinLine(chunk, 1, 10f, 28f, 1f, 6);
+            }
+            else if (_chunkIndex == 2)
+            {
+                SpawnBarrier(chunk, -1, 20f, highRoll: true);
+                SpawnCoinLine(chunk, 0, 10f, 28f, 1f, 6);
+            }
+            else if (_player != null && GameManager.Instance != null &&
+                     GameManager.Instance.runner != null &&
+                     GameManager.Instance.runner.CurrentSpeed < 12f && _chunkIndex % 2 == 0)
+            {
+                // Leave a full recovery chunk between early waves.
+                SpawnCoinLine(chunk, 0, 8f, 28f, 1f, 5);
+            }
             else
             {
                 PopulateChunkPattern(chunk, _chunkIndex);
@@ -291,13 +313,16 @@ namespace SansadSurfers.World
             }
             else if (pattern == 3)
             {
-                // High/Low barrier rhythm slalom across lanes
-                for (int i = 0; i < 3; i++)
+                float speed = GameManager.Instance != null && GameManager.Instance.runner != null
+                    ? GameManager.Instance.runner.CurrentSpeed : 8f;
+                float spacing = WaveSpacing(speed);
+                int count = spacing <= 10f ? 3 : 2;
+                for (int i = 0; i < count; i++)
                 {
                     int lane = ((i + index) % 3) - 1;
-                    SpawnBarrier(chunk, lane, 9f + i * 9.5f, highRoll: i % 2 == 1);
+                    SpawnBarrier(chunk, lane, 9f + i * spacing, highRoll: i % 2 == 1);
                     int coinLane = ((i + 1 + index) % 3) - 1;
-                    SpawnCoinLine(chunk, coinLane, 7f + i * 9.5f, 13f + i * 9.5f, 1.0f, 3);
+                    SpawnCoinLine(chunk, coinLane, 7f + i * spacing, 13f + i * spacing, 1.0f, 3);
                 }
             }
             else

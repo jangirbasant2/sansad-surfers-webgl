@@ -39,6 +39,7 @@ namespace SansadSurfers.Player
         private float _lastTapTime = -10f;
 
         public event Action PausePressed;
+        public event Action<BufferedAction> ActionEntered;
 
         private void OnEnable()
         {
@@ -88,6 +89,7 @@ namespace SansadSurfers.Player
 
         private void Enqueue(BufferedAction action)
         {
+            ActionEntered?.Invoke(action);
             if (_queue.Count >= 4) _queue.Dequeue();
             _queue.Enqueue(new QueuedAction
             {

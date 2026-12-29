@@ -14,9 +14,9 @@ namespace SansadSurfers.Player
         [Header("Lane & Speed")]
         public float laneWidth = 2.6f;
         public float laneSwitchSpeed = 20f;
-        public float baseSpeed = 14.5f;
-        public float maxSpeed = 28.5f;
-        public float speedRampPerSecond = 0.22f;
+        public float baseSpeed = 8f;
+        public float maxSpeed = 24f;
+        public float paceRampSeconds = 110f;
 
         [Header("Vertical Physics")]
         public float gravity = -36f;
@@ -67,6 +67,16 @@ namespace SansadSurfers.Player
         private float _groundFloorY;
         private float _dashTilt;
         private float _stumbleVisualTimer;
+        private float _shieldExitTimer;
+        private float _paceTime;
+        private float _paceSpeed;
+        private DeathCause _deathCause;
+
+        public static float CalculatePace(float elapsed, float duration, float start, float maximum)
+        {
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(1f, duration));
+            return Mathf.Lerp(start, maximum, Mathf.SmoothStep(0f, 1f, t));
+        }
 
         private readonly HashSet<Collider> _ignoredObstacles = new HashSet<Collider>();
         private readonly Collider[] _collectBuffer = new Collider[24];
@@ -124,6 +134,9 @@ namespace SansadSurfers.Player
             CurrentLane = 0;
             PreviousLane = 0;
             CurrentSpeed = baseSpeed;
+            _paceSpeed = baseSpeed;
+            _paceTime = 0f;
+            _deathCause = DeathCause.FrontTrain;
             VerticalVelocity = 0f;
             IsGrounded = true;
             IsRolling = false;
@@ -140,6 +153,7 @@ namespace SansadSurfers.Player
             _groundFloorY = 0f;
             _dashTilt = 0f;
             _stumbleVisualTimer = 0f;
+            _shieldExitTimer = 0f;
             _ignoredObstacles.Clear();
             _nearMisses.Clear();
             _nearScanTimer = 0f;
@@ -160,6 +174,8 @@ namespace SansadSurfers.Player
             IsStumbled = false;
             _ignoredObstacles.Clear();
             CurrentSpeed = baseSpeed;
+            _paceSpeed = baseSpeed;
+            _paceTime = 0f;
             _lastGroundedTime = Time.time;
             if (_animator != null) _animator.SetPoseState(RunnerAnimPose.Running);
         }
@@ -204,11 +220,14 @@ namespace SansadSurfers.Player
                 if (_invulnerableTimer <= 0f) _ignoredObstacles.Clear();
             }
             if (_stumbleVisualTimer > 0f) _stumbleVisualTimer -= dt;
+            if (_shieldExitTimer > 0f) _shieldExitTimer -= dt;
 
             // Speed ramp
+            _paceTime += dt;
+            float targetPace = CalculatePace(_paceTime, paceRampSeconds, baseSpeed, maxSpeed);
+            _paceSpeed = Mathf.MoveTowards(_paceSpeed, targetPace, 1.4f * dt);
             float targetMax = IsJetpackActive ? maxSpeed * jetpackSpeedMultiplier : maxSpeed;
-            float baseCap = Mathf.Min(maxSpeed, CurrentSpeed + speedRampPerSecond * dt);
-            CurrentSpeed = IsJetpackActive ? Mathf.Lerp(CurrentSpeed, baseCap * jetpackSpeedMultiplier, dt * 5f) : baseCap;
+            CurrentSpeed = Mathf.MoveTowards(CurrentSpeed, _paceSpeed * (IsJetpackActive ? jetpackSpeedMultiplier : 1f), 16f * dt);
             CurrentSpeed = Mathf.Min(CurrentSpeed, targetMax);
 
             // Process buffered inputs
@@ -306,13 +325,14 @@ namespace SansadSurfers.Player
             }
             if (IsDead)
             {
-                _animator.SetPoseState(RunnerAnimPose.Caught);
+                _animator.SetPoseState(DeathPose(_deathCause));
                 _animator.Tick(dt, 0f, 0f);
                 return;
             }
 
             RunnerAnimPose pose = RunnerAnimPose.Running;
             if (IsJetpackActive) pose = RunnerAnimPose.Flying;
+            else if (_shieldExitTimer > 0f) pose = RunnerAnimPose.ShieldExit;
             else if (_stumbleVisualTimer > 0f) pose = RunnerAnimPose.Stumbling;
             else if (IsRolling) pose = RunnerAnimPose.Rolling;
             else if (!IsGrounded) pose = VerticalVelocity >= 0f ? RunnerAnimPose.Jumping : RunnerAnimPose.Falling;
@@ -593,6 +613,12 @@ namespace SansadSurfers.Player
                 IgnoreParentObstacleGroup(col);
                 ClearObstacleGroup(col);
                 SyncPowerUpVisuals();
+                IsGrounded = false;
+                VerticalVelocity = 9f;
+                _shieldExitTimer = 0.55f;
+                _animator?.SetPoseState(RunnerAnimPose.ShieldExit);
+                GameManager.ReportWebEvent(8, (int)RunnerAnimPose.ShieldExit);
+                _animator?.TriggerJumpStretch();
                 ShieldBroken?.Invoke();
                 GameManager.Instance?.NotifyAutoShieldBroken(currentPos);
                 return;
@@ -615,6 +641,7 @@ namespace SansadSurfers.Player
                 _stumbleVisualTimer = 0.55f;
                 IgnoreParentObstacleGroup(col);
                 CurrentSpeed = Mathf.Max(baseSpeed * 0.82f, CurrentSpeed * 0.78f);
+                _paceSpeed = Mathf.Min(_paceSpeed, CurrentSpeed);
                 if (_animator != null) _animator.TriggerJumpStretch();
                 Stumbled?.Invoke();
                 GameManager.Instance?.NotifyStumble();
@@ -623,9 +650,24 @@ namespace SansadSurfers.Player
 
             // Fatal collision OR second stumble while guard is right behind
             IsDead = true;
-            if (_animator != null) _animator.SetPoseState(RunnerAnimPose.Caught);
+            _deathCause = !isFatalDirect ? DeathCause.GuardCatch :
+                obs.kind == ObstacleKind.BarrierLowJump ? DeathCause.LowBarrier :
+                obs.kind == ObstacleKind.BarrierHighRoll ? DeathCause.OverheadGantry : DeathCause.FrontTrain;
+            if (_animator != null) _animator.SetPoseState(DeathPose(_deathCause));
+            GameManager.ReportWebEvent(8, (int)DeathPose(_deathCause));
             Crashed?.Invoke(obs.headlineCause);
-            GameManager.Instance?.NotifyCrash(obs.headlineCause);
+            GameManager.Instance?.NotifyCrash(obs.headlineCause, _deathCause);
+        }
+
+        private static RunnerAnimPose DeathPose(DeathCause cause)
+        {
+            switch (cause)
+            {
+                case DeathCause.LowBarrier: return RunnerAnimPose.Trip;
+                case DeathCause.OverheadGantry: return RunnerAnimPose.HeadBonk;
+                case DeathCause.GuardCatch: return RunnerAnimPose.Surrender;
+                default: return RunnerAnimPose.TrainRecoil;
+            }
         }
 
         private void IgnoreParentObstacleGroup(Collider col)

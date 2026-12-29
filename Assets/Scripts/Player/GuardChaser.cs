@@ -14,6 +14,8 @@ namespace SansadSurfers.Player
         private float _alertTimer;
         private float _currentOffsetZ;
         private float _currentX;
+        private bool _catching;
+        private float _catchElapsed;
 
         public bool IsClose => _alertTimer > 0f;
 
@@ -28,6 +30,8 @@ namespace SansadSurfers.Player
             _alertTimer = startChaseSeconds;
             _currentOffsetZ = closeDistanceZ;
             _currentX = 0f;
+            _catching = false;
+            _catchElapsed = 0f;
             SyncTransform(0f);
             _anim.SetPoseState(RunnerAnimPose.MenuIdle);
         }
@@ -39,8 +43,9 @@ namespace SansadSurfers.Player
 
         public void CatchRunner()
         {
+            _catching = true;
+            _catchElapsed = 0f;
             _alertTimer = 10f;
-            _currentOffsetZ = -1.1f;
         }
 
         public void TickChaser(float dt, bool isPlaying)
@@ -49,6 +54,18 @@ namespace SansadSurfers.Player
 
             if (!isPlaying)
             {
+                if (_catching)
+                {
+                    _catchElapsed += dt;
+                    float lunge = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_catchElapsed / 0.55f));
+                    _currentOffsetZ = Mathf.Lerp(closeDistanceZ, -0.65f, lunge);
+                    _currentX = Mathf.Lerp(_currentX, targetRunner.transform.position.x, lunge);
+                    Vector3 p = targetRunner.transform.position;
+                    transform.position = new Vector3(_currentX, p.y * 0.85f, p.z + _currentOffsetZ);
+                    _anim.SetPoseState(RunnerAnimPose.GuardLunge);
+                    _anim.Tick(dt, 0f, 0f);
+                    return;
+                }
                 _anim.SetPoseState(RunnerAnimPose.MenuIdle);
                 _anim.Tick(dt, 0f, 0f);
                 return;

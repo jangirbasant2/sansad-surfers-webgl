@@ -9795,9 +9795,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.Player.RunnerController
   laneWidth: 2.6
   laneSwitchSpeed: 18
-  baseSpeed: 14.5
-  maxSpeed: 28.5
-  speedRampPerSecond: 0.22
+  baseSpeed: 8
+  maxSpeed: 24
+  paceRampSeconds: 110
   gravity: -36
   jumpVelocity: 13.4
   springJumpVelocity: 17.8

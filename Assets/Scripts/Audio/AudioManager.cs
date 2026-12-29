@@ -1,6 +1,7 @@
 using UnityEngine;
 using SansadSurfers.Core;
 using System.Runtime.InteropServices;
+using System.Collections;
 
 namespace SansadSurfers.Audio
 {
@@ -36,6 +37,12 @@ namespace SansadSurfers.Audio
         private AudioSource _clackSource;
         private AudioSource _sfxSource;
         private AudioSource _laneSource;
+        private AudioSource _comedySource;
+        private DeathAudioLibrary _deathAudio;
+        private float _nextComedyTime;
+        private Coroutine _comedyRoutine;
+        public DeathAudioSlot LastDeathAudioSlot { get; private set; }
+        public DeathCause LastDeathReaction { get; private set; }
         private AudioSource[] _spatialSources;
         private int _spatialIndex;
         private float _nextLaneTime;
@@ -71,6 +78,10 @@ namespace SansadSurfers.Audio
 
             _laneSource = gameObject.AddComponent<AudioSource>();
             _laneSource.playOnAwake = false;
+            _comedySource = gameObject.AddComponent<AudioSource>();
+            _comedySource.playOnAwake = false;
+            _comedySource.spatialBlend = 0f;
+            _deathAudio = new DeathAudioLibrary();
             _spatialSources = new AudioSource[4];
             for (int i = 0; i < _spatialSources.Length; i++)
             {
@@ -111,6 +122,11 @@ namespace SansadSurfers.Audio
             if (_clackSource != null) _clackSource.volume = sfxGain * 0.35f;
             if (_sfxSource != null) _sfxSource.volume = sfxGain;
             if (_laneSource != null) _laneSource.volume = sfxGain * 0.26f;
+            if (_comedySource != null)
+            {
+                _comedySource.volume = SaveData.Current.comedyMuted ? 0f : sfxGain * 0.72f;
+                if (SaveData.Current.comedyMuted || SaveData.Current.sfxMuted) _comedySource.Stop();
+            }
         }
 
         private void Update()
@@ -220,16 +236,96 @@ namespace SansadSurfers.Audio
         public void PlayAutoRickshawBreak() => PlayOneShot(autoBreak, 0.95f, 1.0f);
         public void PlayUiClick() => PlayOneShot(uiClick, 0.7f, Random.Range(0.96f, 1.05f));
 
+        public AudioClip GetDeathClip(DeathAudioSlot slot) => _deathAudio?.Get(slot);
+
+        public void PlayDeathReaction(DeathCause cause)
+        {
+            LastDeathReaction = cause;
+            GameManager.ReportWebEvent(6, (int)cause);
+            bool clipReady = cause == DeathCause.FrontTrain ? trainHorn != null && stumbleBonk != null :
+                cause == DeathCause.LowBarrier ? GetDeathClip(DeathAudioSlot.LowTrip) != null :
+                cause == DeathCause.OverheadGantry ? GetDeathClip(DeathAudioSlot.OverheadBonk) != null :
+                cause == DeathCause.GuardCatch ? guardWhistle != null : autoBreak != null && autoHorn != null;
+            GameManager.ReportWebEvent(10, clipReady ? 1 : 0);
+            switch (cause)
+            {
+                case DeathCause.FrontTrain:
+                    PlayOneShot(trainHorn, 0.65f, 1f);
+                    PlayStumbleBonk();
+                    break;
+                case DeathCause.LowBarrier:
+                    PlayOneShot(GetDeathClip(DeathAudioSlot.LowTrip), 0.9f, 1f);
+                    break;
+                case DeathCause.OverheadGantry:
+                    PlayOneShot(GetDeathClip(DeathAudioSlot.OverheadBonk), 0.9f, 1f);
+                    break;
+                case DeathCause.GuardCatch:
+                    PlayGuardWhistle();
+                    break;
+                case DeathCause.AutoShield:
+                    PlayAutoRickshawBreak();
+                    PlayAutoRickshawHorn();
+                    break;
+            }
+#if UNITY_WEBGL && !UNITY_EDITOR
+            StartCoroutine(ReportReactionPlayback(cause));
+#endif
+            LastDeathAudioSlot = cause == DeathCause.LowBarrier ? DeathAudioSlot.LowTrip :
+                cause == DeathCause.OverheadGantry ? DeathAudioSlot.OverheadBonk : DeathAudioSlot.KoStinger;
+            if (cause != DeathCause.AutoShield && ComedyAvailable())
+            {
+                _nextComedyTime = Time.unscaledTime + 3.5f;
+                if (_comedyRoutine != null) StopCoroutine(_comedyRoutine);
+                _comedyRoutine = StartCoroutine(DeathComedyRoutine());
+            }
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private IEnumerator ReportReactionPlayback(DeathCause cause)
+        {
+            yield return null;
+            GameManager.ReportWebEvent(11, (int)cause * 2 + (_sfxSource != null && _sfxSource.isPlaying ? 1 : 0));
+        }
+#endif
+
+        private bool ComedyAvailable() => _comedySource != null && !SaveData.Current.comedyMuted &&
+            !SaveData.Current.sfxMuted && Time.unscaledTime >= _nextComedyTime;
+
+        private IEnumerator DeathComedyRoutine()
+        {
+            PlayComedyClip(DeathAudioSlot.KoStinger);
+            yield return new WaitForSecondsRealtime(0.55f);
+            if (!SaveData.Current.comedyMuted && !SaveData.Current.sfxMuted)
+                PlayComedyClip((DeathAudioSlot)((int)DeathAudioSlot.Voice0 + Random.Range(0, 3)));
+            _comedyRoutine = null;
+        }
+
+        private void PlayComedyClip(DeathAudioSlot slot)
+        {
+            var clip = GetDeathClip(slot);
+            if (clip == null) return;
+            _comedySource.Stop();
+            _comedySource.clip = clip;
+            _comedySource.pitch = 1f;
+            _comedySource.Play();
+        }
+
+        public void PlayComedyVoice(int index)
+        {
+            if (!ComedyAvailable()) return;
+            _nextComedyTime = Time.unscaledTime + 3.5f;
+            PlayComedyClip((DeathAudioSlot)((int)DeathAudioSlot.Voice0 + Mathf.Clamp(index, 0, 2)));
+        }
+
         public void PlayGameOverStinger()
         {
             if (_clackSource != null) _clackSource.Stop();
             SetPausedDuck(true);
-            PlayOneShot(gameOverStinger, 0.95f, 1.0f);
         }
 
         public void PlayCharacterBark()
         {
-            if (characterBarks == null || characterBarks.Length == 0) return;
+            if (SaveData.Current.comedyMuted || characterBarks == null || characterBarks.Length == 0) return;
             var clip = characterBarks[Random.Range(0, characterBarks.Length)];
             PlayOneShot(clip, 0.85f, Random.Range(0.96f, 1.05f));
         }

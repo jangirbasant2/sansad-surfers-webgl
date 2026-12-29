@@ -48,7 +48,8 @@ Unlockable purely via in-game **Kursi Coins** collected during runs (zero pay-to
 ## Architecture, Art & Audio Audit
 
 - **3D Pipeline:** All 25 character, train, environment, and power-up meshes modeled procedurally in Blender 5.3 with clean hierarchy pivots and rendered via a custom curved-world cel-shader ([SansadToonCurved.shader](Assets/Shaders/SansadToonCurved.shader)) & golden-hour gradient sky ([SansadSkyGradient.shader](Assets/Shaders/SansadSkyGradient.shader)).
-- **Audio Pipeline:** 22 WAV assets audited with Python. See [Docs/AUDIO_AUDIT.md](Docs/AUDIO_AUDIT.md) for measurements.
+- **Audio Pipeline:** WAV assets audited with Python. See [Docs/AUDIO_AUDIT.md](Docs/AUDIO_AUDIT.md) and [audio metrics](Docs/audio_metrics.json).
+- **Pacing and comedy:** [Controls, reactions and local audio](Docs/PACING_AND_COMEDY.md) and [research shortlist](Docs/COMEDY_IDEAS.md).
 - **WebGL Performance:** See [Docs/PERFORMANCE.md](Docs/PERFORMANCE.md) and [Docs/SCENE_METRICS.json](Docs/SCENE_METRICS.json).
 - **Design Documentation:** [Docs/DESIGN_REFERENCES.md](Docs/DESIGN_REFERENCES.md) & [Docs/DESIGN_BIBLE.md](Docs/DESIGN_BIBLE.md).
 - **Automated Tests:** EditMode ([SansadEditTests.cs](Assets/Tests/EditMode/SansadEditTests.cs)) & PlayMode ([SansadPlayTests.cs](Assets/Tests/PlayMode/SansadPlayTests.cs)), plus WebGL headless Chromium Playwright verification.

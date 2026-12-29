@@ -5,6 +5,7 @@ using UnityEngine;
 using TMPro;
 using SansadSurfers.Audio;
 using SansadSurfers.Core;
+using SansadSurfers.Player;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -125,6 +126,10 @@ namespace SansadSurfers.UI
         private UnityEngine.UI.Button _shakeButton;
         private TextMeshProUGUI _qualityLabel;
         private TextMeshProUGUI _shakeLabel;
+        private TextMeshProUGUI _comedyLabel;
+        private TextMeshProUGUI _guideLabel;
+        private OpeningControlsGuide _openingGuide;
+        public OpeningControlsGuide OpeningGuide => _openingGuide;
         private TextMeshProUGUI _countdownText;
         private TextMeshProUGUI _bannerText;
         private Coroutine _bannerRoutine;
@@ -202,7 +207,7 @@ namespace SansadSurfers.UI
             Transform card = settingsMusicSlider.transform.parent;
             if (card == null || card.Find("MasterRow_Slider") != null) return;
             var rect = card as RectTransform;
-            if (rect != null) rect.sizeDelta = new Vector2(rect.sizeDelta.x, 760f);
+            if (rect != null) rect.sizeDelta = new Vector2(rect.sizeDelta.x, 860f);
             var musicCap = card.Find("MusicRow_Cap");
             if (musicCap != null)
             {
@@ -229,6 +234,29 @@ namespace SansadSurfers.UI
             var langCap = card.Find("LangCap");
             if (langCap != null) SetTopPosition(langCap as RectTransform, -565f);
             SetTopPosition(settingsLangToggleButton.transform as RectTransform, -559f);
+            var comedyButton = Instantiate(settingsLangToggleButton, card);
+            comedyButton.name = "ComedyButton";
+            var guideButton = Instantiate(settingsLangToggleButton, card);
+            guideButton.name = "GuideButton";
+            _comedyLabel = comedyButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            _guideLabel = guideButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            PlaceSettingButton(comedyButton, false, -640f);
+            PlaceSettingButton(guideButton, true, -640f);
+            if (_comedyLabel != null) _comedyLabel.fontSize = 17f;
+            if (_guideLabel != null) _guideLabel.fontSize = 17f;
+            comedyButton.onClick.AddListener(() =>
+            {
+                SaveData.Current.comedyMuted = !SaveData.Current.comedyMuted;
+                AudioManager.Instance?.ApplyVolumeSettings();
+                SaveData.Save();
+                RefreshSettingsLabels();
+            });
+            guideButton.onClick.AddListener(() =>
+            {
+                SaveData.Current.showControlsGuide = !SaveData.Current.showControlsGuide;
+                SaveData.Save();
+                RefreshSettingsLabels();
+            });
             _masterSlider.onValueChanged.AddListener(v =>
             {
                 if (_updatingSliders) return;
@@ -529,7 +557,7 @@ namespace SansadSurfers.UI
                     UnlockAudioAndClick();
                     gm.StartNewRun();
                 }
-                else if (gm.State == GameState.Ended)
+                else if (gm.State == GameState.Ended && !gm.IsDeathAnimating)
                 {
                     UnlockAudioAndClick();
                     gm.StartNewRun();
@@ -540,11 +568,18 @@ namespace SansadSurfers.UI
 
         private void HandleGameStateChanged(GameState state)
         {
+            if (state != GameState.Playing) _openingGuide?.Hide();
             StartCoroutine(TransitionStateRoutine(state));
         }
 
         private IEnumerator TransitionStateRoutine(GameState state)
         {
+            if (state == GameState.Ended && GameManager.Instance != null && GameManager.Instance.IsDeathAnimating)
+            {
+                SetGroupVisible(hudPanel, false, instant: true);
+                yield return new WaitForSecondsRealtime(1.15f);
+                if (GameManager.Instance == null || GameManager.Instance.State != state) yield break;
+            }
             if (fadeOverlay != null)
             {
                 fadeOverlay.gameObject.SetActive(true);
@@ -576,7 +611,7 @@ namespace SansadSurfers.UI
 
             if (state == GameState.Playing)
             {
-                _hintFadeTimer = 4.5f;
+                _hintFadeTimer = 0f;
                 _lastDisplayedCoins = -1;
                 _lastDisplayedScore = -1;
                 _lastDisplayedBest = -1;
@@ -584,6 +619,25 @@ namespace SansadSurfers.UI
 
             RefreshAll();
         }
+
+        public void ShowOpeningGuide()
+        {
+            var save = SaveData.Current;
+            if (save.hasSeenControlsGuide && !save.showControlsGuide) return;
+            if (hudPanel == null) return;
+            if (_openingGuide == null)
+            {
+                _openingGuide = gameObject.AddComponent<OpeningControlsGuide>();
+                _openingGuide.Initialize(hudPanel.transform, hudScoreText != null ? hudScoreText.font : null,
+                    GameManager.Instance != null ? GameManager.Instance.runnerInput : null);
+            }
+            _openingGuide.Show(OpeningControlsGuide.IsTouchDevice());
+            save.hasSeenControlsGuide = true;
+            save.showControlsGuide = false;
+            SaveData.Save();
+        }
+
+        public void DismissControlHint(BufferedAction action) => _openingGuide?.Dismiss(action);
 
         public void RefreshAll()
         {
@@ -851,6 +905,8 @@ namespace SansadSurfers.UI
             if (_masterLabel != null) _masterLabel.text = save.masterVolume <= 0f ? "MUTED" : Mathf.RoundToInt(save.masterVolume * 100f) + "%";
             if (_qualityLabel != null) _qualityLabel.text = save.highQuality ? "QUALITY: HIGH" : "QUALITY: LOW";
             if (_shakeLabel != null) _shakeLabel.text = save.screenShake ? "SHAKE: ON" : "SHAKE: OFF";
+            if (_comedyLabel != null) _comedyLabel.text = save.comedyMuted ? "COMEDY VOICES / SFX: OFF" : "COMEDY VOICES / SFX: ON";
+            if (_guideLabel != null) _guideLabel.text = save.showControlsGuide ? "GUIDE NEXT RUN: ON" : "GUIDE NEXT RUN: OFF";
             if (settingsMusicSlider != null) settingsMusicSlider.value = save.musicVolume;
             if (settingsSfxSlider != null) settingsSfxSlider.value = save.sfxVolume;
             _updatingSliders = false;

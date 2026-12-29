@@ -6,6 +6,8 @@ using UnityEngine.TestTools;
 using SansadSurfers.Core;
 using SansadSurfers.Player;
 using SansadSurfers.World;
+using SansadSurfers.Audio;
+using SansadSurfers.UI;
 
 namespace SansadSurfers.Tests.PlayMode
 {
@@ -73,7 +75,77 @@ namespace SansadSurfers.Tests.PlayMode
             _game.runner.StepSimulation(0.1f, true);
             Assert.IsTrue(_game.runner.IsDead);
             Assert.AreEqual(GameState.Ended, _game.State);
+            AssertReaction(DeathCause.FrontTrain, RunnerAnimPose.TrainRecoil);
             yield break;
+        }
+
+        private void AssertReaction(DeathCause cause, RunnerAnimPose pose)
+        {
+            Assert.AreEqual(cause, _game.LastDeathCause);
+            Assert.AreEqual(cause, _game.audioManager.LastDeathReaction);
+            var animator = _game.runner.GetComponentInChildren<ProceduralCharacterAnimator>();
+            Assert.IsNotNull(animator);
+            Assert.AreEqual(pose, animator.CurrentPose);
+            Assert.IsFalse(string.IsNullOrEmpty(_game.LastHeadline));
+        }
+
+        [UnityTest]
+        public IEnumerator LowBarrier_TripsWithDistinctReaction()
+        {
+            Obstacle(ObstacleKind.BarrierLowJump, TestOrigin + new Vector3(0f, 0.5f, 1.5f), new Vector3(2f, 1f, 0.3f));
+            _game.runner.StepSimulation(0.1f, true);
+            Assert.IsTrue(_game.runner.IsDead);
+            AssertReaction(DeathCause.LowBarrier, RunnerAnimPose.Trip);
+            Assert.IsNotNull(_game.audioManager.GetDeathClip(DeathAudioSlot.LowTrip));
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator OverheadGantry_BonksWithDistinctReaction()
+        {
+            Obstacle(ObstacleKind.BarrierHighRoll, TestOrigin + new Vector3(0f, 1.4f, 1.5f), new Vector3(2f, 2.8f, 0.3f));
+            _game.runner.StepSimulation(0.1f, true);
+            Assert.IsTrue(_game.runner.IsDead);
+            AssertReaction(DeathCause.OverheadGantry, RunnerAnimPose.HeadBonk);
+            Assert.IsNotNull(_game.audioManager.GetDeathClip(DeathAudioSlot.OverheadBonk));
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Pace_StartsSlowAndEasesToCap()
+        {
+            var runner = _game.runner;
+            Assert.AreEqual(8f, runner.CurrentSpeed, 0.01f);
+            Assert.AreEqual(8f, RunnerController.CalculatePace(0f, 110f, 8f, 24f), 0.01f);
+            Assert.Less(RunnerController.CalculatePace(5f, 110f, 8f, 24f), 8.2f);
+            Assert.AreEqual(16f, RunnerController.CalculatePace(55f, 110f, 8f, 24f), 0.01f);
+            Assert.AreEqual(24f, RunnerController.CalculatePace(150f, 110f, 8f, 24f), 0.01f);
+            Assert.Less(TrackGenerator.WaveSpacing(8f), TrackGenerator.WaveSpacing(24f));
+            Assert.LessOrEqual(TrackGenerator.WaveSpacing(24f), 15.5f);
+            runner.StepSimulation(0.5f, true);
+            Assert.GreaterOrEqual(runner.CurrentSpeed, 8f);
+            Assert.Less(runner.CurrentSpeed, 8.1f);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Guide_ShowsDevicePromptsAndDismissesIndividually()
+        {
+            SaveData.Current.showControlsGuide = true;
+            _game.uiManager.ShowOpeningGuide();
+            var guide = _game.uiManager.OpeningGuide;
+            Assert.IsNotNull(guide);
+            guide.Show(false);
+            Assert.AreEqual(4, guide.VisibleCount);
+            _game.runnerInput.TriggerJump();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(3, guide.VisibleCount);
+            guide.Show(true);
+            Assert.AreEqual(4, guide.VisibleCount);
+            guide.Dismiss(BufferedAction.Left);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(3, guide.VisibleCount);
+            guide.Hide();
         }
 
         [UnityTest]
@@ -91,6 +163,7 @@ namespace SansadSurfers.Tests.PlayMode
             _game.runner.StepSimulation(0.1f, true);
             Assert.IsTrue(_game.runner.IsDead);
             Assert.AreEqual(GameState.Ended, _game.State);
+            AssertReaction(DeathCause.GuardCatch, RunnerAnimPose.Surrender);
             yield break;
         }
 
@@ -136,6 +209,8 @@ namespace SansadSurfers.Tests.PlayMode
             Assert.IsFalse(_game.runner.IsDead);
             Assert.IsFalse(_game.runner.IsAutoShieldActive);
             Assert.AreEqual(GameState.Playing, _game.State);
+            Assert.AreEqual(DeathCause.AutoShield, _game.LastDeathCause);
+            Assert.AreEqual(DeathCause.AutoShield, _game.audioManager.LastDeathReaction);
             yield break;
         }
 

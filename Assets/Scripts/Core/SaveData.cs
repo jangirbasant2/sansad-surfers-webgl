@@ -15,6 +15,9 @@ namespace SansadSurfers.Core
         public float sfxVolume = 0.88f;
         public bool musicMuted;
         public bool sfxMuted;
+        public bool comedyMuted;
+        public bool hasSeenControlsGuide;
+        public bool showControlsGuide;
         public bool disclaimerAccepted;
         public bool hindiMode;
         public bool highQuality;

@@ -11,7 +11,13 @@ namespace SansadSurfers.Player
         Rolling,
         Flying,
         Stumbling,
-        Caught
+        Caught,
+        TrainRecoil,
+        Trip,
+        HeadBonk,
+        Surrender,
+        GuardLunge,
+        ShieldExit
     }
 
     public class ProceduralCharacterAnimator : MonoBehaviour
@@ -41,6 +47,7 @@ namespace SansadSurfers.Player
         private Transform[] _mufflerSegments;
 
         private RunnerAnimPose _pose = RunnerAnimPose.MenuIdle;
+        public RunnerAnimPose CurrentPose => _pose;
         private float _phase;
         private float _squashTimer;
         private bool _isSquash;
@@ -51,6 +58,9 @@ namespace SansadSurfers.Player
         private Quaternion[] _blendRotations;
         private Vector3[] _blendPositions;
         private float _poseBlendRemaining;
+        private float _deathElapsed;
+        private Vector3 _deathRootPosition;
+        private Quaternion _deathRootRotation;
         private const float PoseBlendDuration = 0.12f;
 
         private void Awake()
@@ -108,6 +118,17 @@ namespace SansadSurfers.Player
         public void SetPoseState(RunnerAnimPose pose)
         {
             if (_pose == pose) return;
+            if (IsDeathPose(_pose) && _root != null)
+            {
+                _root.localPosition = _deathRootPosition;
+                _root.localRotation = _deathRootRotation;
+            }
+            if (IsDeathPose(pose) && _root != null)
+            {
+                _deathElapsed = 0f;
+                _deathRootPosition = _root.localPosition;
+                _deathRootRotation = _root.localRotation;
+            }
             if (_blendNodes != null)
             {
                 for (int i = 0; i < _blendNodes.Length; i++)
@@ -119,6 +140,12 @@ namespace SansadSurfers.Player
                 _poseBlendRemaining = PoseBlendDuration;
             }
             _pose = pose;
+        }
+
+        private static bool IsDeathPose(RunnerAnimPose pose)
+        {
+            return pose == RunnerAnimPose.TrainRecoil || pose == RunnerAnimPose.Trip ||
+                   pose == RunnerAnimPose.HeadBonk || pose == RunnerAnimPose.Surrender;
         }
 
         public void TriggerJumpStretch()
@@ -181,6 +208,19 @@ namespace SansadSurfers.Player
                 case RunnerAnimPose.Caught:
                     AnimateCaught(dt);
                     break;
+                case RunnerAnimPose.TrainRecoil:
+                case RunnerAnimPose.Trip:
+                case RunnerAnimPose.HeadBonk:
+                case RunnerAnimPose.Surrender:
+                    AnimateDeath(dt);
+                    break;
+                case RunnerAnimPose.GuardLunge:
+                    PoseArm(_armL, _elbowL, _handL, -110f, -45f, dt);
+                    PoseArm(_armR, _elbowR, _handR, -135f, 55f, dt);
+                    break;
+                case RunnerAnimPose.ShieldExit:
+                    AnimateShieldExit(dt);
+                    break;
             }
             if (_poseBlendRemaining > 0f && _blendNodes != null)
             {
@@ -193,6 +233,64 @@ namespace SansadSurfers.Player
                     _blendNodes[i].localPosition = Vector3.Lerp(_blendPositions[i], _blendNodes[i].localPosition, t);
                 }
             }
+        }
+
+        private void AnimateDeath(float dt)
+        {
+            _deathElapsed += dt;
+            float t = Mathf.Clamp01(_deathElapsed / 0.95f);
+            float eased = Mathf.SmoothStep(0f, 1f, t);
+            float arc = Mathf.Sin(t * Mathf.PI);
+            float pitch = 0f;
+            float lift = 0f;
+            float travel = 0f;
+            switch (_pose)
+            {
+                case RunnerAnimPose.TrainRecoil:
+                    pitch = -85f * eased;
+                    lift = arc * 0.8f + eased * 0.18f;
+                    travel = -0.85f * eased;
+                    PoseArm(_armL, _elbowL, _handL, -125f, -60f, dt);
+                    PoseArm(_armR, _elbowR, _handR, -125f, 60f, dt);
+                    break;
+                case RunnerAnimPose.Trip:
+                    pitch = 105f * eased;
+                    lift = arc * 0.35f + eased * 0.25f;
+                    travel = 0.7f * eased;
+                    PoseArm(_armL, _elbowL, _handL, -135f, -35f, dt);
+                    PoseArm(_armR, _elbowR, _handR, -135f, 35f, dt);
+                    break;
+                case RunnerAnimPose.HeadBonk:
+                    pitch = -68f * eased;
+                    lift = arc * 0.45f + eased * 0.16f;
+                    travel = -0.4f * eased;
+                    PoseArm(_armL, _elbowL, _handL, -80f, -50f, dt);
+                    PoseArm(_armR, _elbowR, _handR, -80f, 50f, dt);
+                    break;
+                case RunnerAnimPose.Surrender:
+                    pitch = -5f;
+                    PoseArm(_armL, _elbowL, _handL, -145f, -85f, dt);
+                    PoseArm(_armR, _elbowR, _handR, -145f, 85f, dt);
+                    break;
+            }
+            if (_root != null)
+            {
+                _root.localPosition = _deathRootPosition + new Vector3(0f, lift, travel);
+                _root.localRotation = _deathRootRotation * Quaternion.Euler(pitch, 0f, 0f);
+            }
+            if (_legL != null) _legL.localRotation = Quaternion.Euler(20f * arc, 0f, 0f);
+            if (_legR != null) _legR.localRotation = Quaternion.Euler(-20f * arc, 0f, 0f);
+            PoseKnees(18f * arc, 25f * arc, dt);
+        }
+
+        private void AnimateShieldExit(float dt)
+        {
+            if (_torso != null) _torso.localRotation = Quaternion.Euler(-18f, 0f, 0f);
+            if (_legL != null) _legL.localRotation = Quaternion.Euler(-55f, 0f, 0f);
+            if (_legR != null) _legR.localRotation = Quaternion.Euler(-55f, 0f, 0f);
+            PoseKnees(85f, 85f, dt);
+            PoseArm(_armL, _elbowL, _handL, -85f, -45f, dt);
+            PoseArm(_armR, _elbowR, _handR, -85f, 45f, dt);
         }
 
         private void AnimateMenuIdle(float dt)

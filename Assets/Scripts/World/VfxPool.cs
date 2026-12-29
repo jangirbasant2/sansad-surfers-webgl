@@ -10,6 +10,7 @@ namespace SansadSurfers.World
         private Material _particleMat;
         private ParticleSystem _jetpackTrail;
         private ParticleSystem _speedLines;
+        private DeathEffects _deathEffects;
 
         private void Awake()
         {
@@ -18,6 +19,8 @@ namespace SansadSurfers.World
             _particleMat = new Material(spriteShader);
             _particleMat.color = Color.white;
             _particleMat.mainTexture = CreateSoftDiscTexture();
+            _deathEffects = gameObject.AddComponent<DeathEffects>();
+            _deathEffects.Initialize(_particleMat);
 
             for (int i = 0; i < 14; i++)
             {
@@ -128,6 +131,29 @@ namespace SansadSurfers.World
             SpawnBurst(pos + Vector3.up * 0.9f, Palette.SaffronAccent, 18, 1.4f);
             SpawnBurst(pos + Vector3.up * 1.1f, Palette.StationYellow, 16, 1.4f);
             SpawnBurst(pos + Vector3.up * 1.0f, Palette.AutoGreen, 14, 1.4f);
+        }
+
+        public void PlayDeathReaction(DeathCause cause, Vector3 pos)
+        {
+            _deathEffects?.Play(cause, pos);
+            switch (cause)
+            {
+                case DeathCause.FrontTrain:
+                    SpawnBurst(pos + Vector3.up, Palette.MarigoldGold, 14, 1.1f);
+                    break;
+                case DeathCause.LowBarrier:
+                    SpawnBurst(pos + Vector3.up * 0.1f, Palette.SandstoneWarm, 24, 0.25f);
+                    break;
+                case DeathCause.OverheadGantry:
+                    SpawnBurst(pos + Vector3.up * 1.6f, Palette.StationYellow, 10, 0.35f);
+                    break;
+                case DeathCause.GuardCatch:
+                    SpawnBurst(pos + Vector3.up * 1.3f, Palette.SaffronAccent, 12, 0.6f);
+                    break;
+                case DeathCause.AutoShield:
+                    PlayConfettiBurst(pos);
+                    break;
+            }
         }
 
         private void SpawnBurst(Vector3 pos, Color color, int count, float gravity)

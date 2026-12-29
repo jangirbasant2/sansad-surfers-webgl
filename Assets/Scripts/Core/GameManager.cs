@@ -53,6 +53,9 @@ namespace SansadSurfers.Core
         public bool IsNewHighScoreThisRun { get; private set; }
         public bool IsResuming { get; private set; }
         public int ResumeCountdown { get; private set; }
+        public DeathCause LastDeathCause { get; private set; }
+        public float DeathReactionUntil { get; private set; }
+        public bool IsDeathAnimating => State == GameState.Ended && Time.unscaledTime < DeathReactionUntil;
 
         public event Action<GameState> StateChanged;
 
@@ -64,14 +67,26 @@ namespace SansadSurfers.Core
         private float _ambientEggTimer = 14f;
         private Coroutine _resumeRoutine;
         private int _speedMilestone;
+        private float _nextPaceReport;
         private bool _started;
         private bool _webBoardRequested;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
         private static extern void SansadReportEvent(int kind, int value);
+        [DllImport("__Internal")]
+        private static extern int SansadVerificationEnabled();
 #endif
-        private static void ReportWebEvent(int kind, int value)
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [UnityEngine.Scripting.Preserve]
+        public void VerifyDeathReaction(int requested)
+        {
+            if (SansadVerificationEnabled() == 0 || requested < 0 || requested > 4) return;
+            WebReactionVerification.Run(this, (DeathCause)requested);
+        }
+#endif
+        public static void ReportWebEvent(int kind, int value)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             SansadReportEvent(kind, value);
@@ -190,6 +205,7 @@ namespace SansadSurfers.Core
             if (trackGenerator != null && runner != null) trackGenerator.InitializeGenerator(runner.transform);
 
             SetState(GameState.Playing);
+            uiManager?.ShowOpeningGuide();
             cameraRig?.ResetCameraImmediate();
             audioManager?.PlayStartWhistleAndMusic();
             audioManager?.PlayCharacterBark();
@@ -219,6 +235,7 @@ namespace SansadSurfers.Core
             }
             IsResuming = false;
             ResumeCountdown = 0;
+            DeathReactionUntil = 0f;
             _resumeRoutine = null;
             runnerInput?.ClearBuffer();
             Time.timeScale = 1f;
@@ -240,7 +257,9 @@ namespace SansadSurfers.Core
             _resumeRoutine = null;
             IsResuming = false;
             ResumeCountdown = 0;
+            DeathReactionUntil = 0f;
             _speedMilestone = 0;
+            _nextPaceReport = 0f;
             RunScore = 0;
             RunCoins = 0;
             CoinCombo = 0;
@@ -274,28 +293,38 @@ namespace SansadSurfers.Core
             {
                 _ambientEggTimer = UnityEngine.Random.Range(16f, 26f);
                 audioManager?.PlayStationEasterEgg();
+                if (UnityEngine.Random.value < 0.3f) uiManager?.ShowBanner(ComedyLines.Ambient());
             }
 
             if (runner != null)
             {
                 runner.StepSimulation(dt, true);
                 if (State != GameState.Playing) return;
+                _nextPaceReport -= dt;
+                if (_nextPaceReport <= 0f)
+                {
+                    ReportWebEvent(7, Mathf.RoundToInt(runner.CurrentSpeed * 100f));
+                    _nextPaceReport = 5f;
+                }
                 _rawScoreAccum += runner.CurrentSpeed * dt * 1.4f * ActiveMultiplier;
                 RunScore = Mathf.FloorToInt(_rawScoreAccum) + RunCoins * 10 * ActiveMultiplier;
-                if (_speedMilestone == 0 && runner.CurrentSpeed >= 18f)
+                if (_speedMilestone == 0 && runner.CurrentSpeed >= 12f)
                 {
                     _speedMilestone = 1;
                     uiManager?.ShowBanner("EXPRESS!");
+                    audioManager?.PlayComedyVoice(UnityEngine.Random.Range(0, 3));
                 }
-                else if (_speedMilestone == 1 && runner.CurrentSpeed >= 22f)
+                else if (_speedMilestone == 1 && runner.CurrentSpeed >= 17f)
                 {
                     _speedMilestone = 2;
                     uiManager?.ShowBanner("SUPERFAST!");
+                    audioManager?.PlayComedyVoice(UnityEngine.Random.Range(0, 3));
                 }
-                else if (_speedMilestone == 2 && runner.CurrentSpeed >= 26f)
+                else if (_speedMilestone == 2 && runner.CurrentSpeed >= 22f)
                 {
                     _speedMilestone = 3;
                     uiManager?.ShowBanner("RAJDHANI!");
+                    audioManager?.PlayComedyVoice(UnityEngine.Random.Range(0, 3));
                 }
             }
             if (guardChaser != null)
@@ -373,6 +402,7 @@ namespace SansadSurfers.Core
                 vfxPool?.PlayPowerUpBurst(runner.transform.position, Palette.AutoGreen);
             }
             audioManager?.PlayAutoRickshawHorn();
+            uiManager?.DismissControlHint(BufferedAction.Shield);
             return true;
         }
 
@@ -450,8 +480,10 @@ namespace SansadSurfers.Core
             AutoShieldTimer = 0f;
             TriggerHitStop(0.065f);
             cameraRig?.AddShake(0.65f);
-            vfxPool?.PlayConfettiBurst(pos);
-            audioManager?.PlayAutoRickshawBreak();
+            LastDeathCause = DeathCause.AutoShield;
+            vfxPool?.PlayDeathReaction(DeathCause.AutoShield, pos);
+            audioManager?.PlayDeathReaction(DeathCause.AutoShield);
+            ReportWebEvent(5, (int)DeathCause.AutoShield);
         }
 
         public void NotifyStumble()
@@ -465,29 +497,25 @@ namespace SansadSurfers.Core
             audioManager?.PlayGuardWhistle();
         }
 
-        public void NotifyCrash(string causeHeadline)
+        public void NotifyCrash(string causeHeadline, DeathCause cause = DeathCause.FrontTrain)
         {
+            LastDeathCause = cause;
+            ReportWebEvent(5, (int)cause);
+            DeathReactionUntil = Time.unscaledTime + 1.15f;
             TriggerHitStop(0.08f);
-            cameraRig?.AddShake(0.95f);
-            guardChaser?.CatchRunner();
+            cameraRig?.AddShake(cause == DeathCause.OverheadGantry ? 0.55f : cause == DeathCause.LowBarrier ? 0.7f : 0.95f);
+            if (cause == DeathCause.GuardCatch) guardChaser?.CatchRunner();
             vfxPool?.SetJetpackTrailActive(false);
-            if (runner != null) vfxPool?.PlayConfettiBurst(runner.transform.position);
+            if (runner != null) vfxPool?.PlayDeathReaction(cause, runner.transform.position);
 
             int prevBest = SaveData.Current.highScore;
             SaveData.RecordRunEnd(RunScore, RunCoins);
             IsNewHighScoreThisRun = RunScore > 0 && RunScore > prevBest;
 
-            int roll = UnityEngine.Random.Range(0, 3);
-            if (roll == 0 && !string.IsNullOrEmpty(causeHeadline))
-            {
-                LastHeadline = $"BREAKING NEWS: {CharacterSpec.Get((CharacterId)SaveData.Current.selectedCharacter).displayName} stopped by {causeHeadline}!";
-            }
-            else
-            {
-                LastHeadline = RandomJumlaHeadlines[UnityEngine.Random.Range(0, RandomJumlaHeadlines.Length)];
-            }
+            LastHeadline = ComedyLines.Headline(cause);
 
             SetState(GameState.Ended);
+            audioManager?.PlayDeathReaction(cause);
             audioManager?.PlayGameOverStinger();
         }
 

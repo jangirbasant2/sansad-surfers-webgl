@@ -10,6 +10,15 @@ namespace SansadSurfers.Core
         Ended = 3
     }
 
+    public enum DeathCause
+    {
+        FrontTrain,
+        LowBarrier,
+        OverheadGantry,
+        GuardCatch,
+        AutoShield
+    }
+
     public enum CharacterId
     {
         MitraRunner = 0,

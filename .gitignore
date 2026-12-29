@@ -45,3 +45,9 @@ desktop.ini
 # Local Python and browser diagnostics
 __pycache__/
 /debug.log
+
+# Local comedy audio and generated Unity mapping
+/Assets/Audio/CustomDeathMemes/*
+!/Assets/Audio/CustomDeathMemes/README.md
+!/Assets/Audio/CustomDeathMemes/README.md.meta
+/Assets/Audio/Resources/DeathAudioOverrides.asset*
