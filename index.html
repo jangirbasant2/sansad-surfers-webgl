@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sansad Surfers — Rail Se Sansad</title>
+  <link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="sansad-loading">
+      <div class="ticket-card">
+        <div class="badge">INDIAN RAIL PARODY EXPRESS • PLATFORM NO. 1</div>
+        <h1>SANSAD SURFERS</h1>
+        <p class="subtitle">Rail Se Sansad • Endless Parody Runner</p>
+        <div class="rail-track-bar">
+          <div id="sansad-progress-fill" class="rail-progress-fill"></div>
+          <div class="sleepers"></div>
+        </div>
+        <div class="load-meta">
+          <span id="sansad-tip">Boarding Sansad Junction...</span>
+          <span id="sansad-pct">0%</span>
+        </div>
+        <div class="disclaimer-mini">
+          100% Fictional Political Satire &amp; Parody • Desktop: Arrows/WASD + Space | Mobile: Swipe
+        </div>
+      </div>
+    </div>
+    <div id="unity-warning"></div>
+  </div>
+
+  <script>
+    const canvas = document.querySelector("#unity-canvas");
+    const loadingRoot = document.querySelector("#sansad-loading");
+    const progressFill = document.querySelector("#sansad-progress-fill");
+    const pctText = document.querySelector("#sansad-pct");
+    const tipText = document.querySelector("#sansad-tip");
+    const warningBanner = document.querySelector("#unity-warning");
+
+    const tips = [
+      "Pressurizing Pushpak Chai-Kettle...",
+      "Polishing Vande Bharat Express nose...",
+      "Convincing Gaiyya to clear Platform 1...",
+      "Tuning Hawaldar Whistle brass frequency...",
+      "Printing The Daily Jumla special edition..."
+    ];
+    let tipIdx = 0;
+    const tipTimer = setInterval(() => {
+      tipIdx = (tipIdx + 1) % tips.length;
+      if (tipText) tipText.textContent = tips[tipIdx];
+    }, 1800);
+
+    function unityShowBanner(msg, type) {
+      const div = document.createElement("div");
+      div.innerHTML = msg;
+      div.className = "banner-" + type;
+      warningBanner.appendChild(div);
+      if (type === "warning") setTimeout(() => div.remove(), 5000);
+    }
+
+    const buildUrl = "Build";
+    const loaderUrl = buildUrl + "/WebGL.loader.js";
+    const config = {
+      arguments: [],
+      dataUrl: buildUrl + "/WebGL.data.unityweb",
+      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+      codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "SansadParodyWorks",
+      productName: "Sansad Surfers",
+      productVersion: "0.1.0",
+      showBanner: unityShowBanner,
+    };
+
+    const script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onload = () => {
+      createUnityInstance(canvas, config, (progress) => {
+        const pct = Math.min(100, Math.round(progress * 100));
+        progressFill.style.width = pct + "%";
+        pctText.textContent = pct + "%";
+      }).then(() => {
+        clearInterval(tipTimer);
+        loadingRoot.classList.add("hidden");
+        setTimeout(() => { loadingRoot.style.display = "none"; }, 450);
+      }).catch((message) => {
+        clearInterval(tipTimer);
+        unityShowBanner("Launch Error: " + message, "error");
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
