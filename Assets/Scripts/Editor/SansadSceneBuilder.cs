@@ -45,7 +45,14 @@ namespace SansadSurfers.EditorTools
             RemapAllFbxMaterials(mats);
 
             var charPrefabs = BuildCharacterPrefabs(mats);
-            var guardPrefab = BuildSimpleToonPrefab("Assets/Models/Characters/Char_GuardWhistle.fbx", "Assets/Prefabs/Characters/Char_GuardWhistle.prefab", mats);
+            var guardSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Characters/Char_GuardWhistle.fbx");
+            var guardTempRoot = new GameObject("Char_GuardWhistle");
+            var guardModel = (GameObject)PrefabUtility.InstantiatePrefab(guardSrc);
+            guardModel.name = "Root";
+            guardModel.transform.SetParent(guardTempRoot.transform, false);
+            ApplyMaterials(guardModel, mats);
+            var guardPrefab = PrefabUtility.SaveAsPrefabAsset(guardTempRoot, "Assets/Prefabs/Characters/Char_GuardWhistle.prefab");
+            UnityEngine.Object.DestroyImmediate(guardTempRoot);
             var cowPrefab = BuildSimpleToonPrefab("Assets/Models/Characters/Char_GaiyyaCow.fbx", "Assets/Prefabs/Characters/Char_GaiyyaCow.prefab", mats);
 
             var trainPrefabs = BuildTrainPrefabs(mats);
@@ -61,6 +68,7 @@ namespace SansadSurfers.EditorTools
             var springsPrefab = BuildCollectiblePrefab("Assets/Models/PowerUps/PowerUp_JumlaSprings.fbx", "Assets/Prefabs/PowerUps/PowerUp_JumlaSprings.prefab", mats, false, PowerUpType.JumlaSprings, 0.72f);
             var exitPollPrefab = BuildCollectiblePrefab("Assets/Models/PowerUps/PowerUp_ExitPoll2x.fbx", "Assets/Prefabs/PowerUps/PowerUp_ExitPoll2x.prefab", mats, false, PowerUpType.ExitPoll2x, 0.72f);
             var flyingAutoPrefab = BuildSimpleToonPrefab("Assets/Models/PowerUps/Vehicle_FlyingAuto.fbx", "Assets/Prefabs/PowerUps/Vehicle_FlyingAuto.prefab", mats);
+            var fobPrefab = BuildSimpleToonPrefab("Assets/Models/Environment/Env_FootOverbridge.fbx", "Assets/Prefabs/Environment/Env_FootOverbridge.prefab", mats);
             var sansadDomePrefab = BuildSimpleToonPrefab("Assets/Models/Environment/Env_SansadDome.fbx", "Assets/Prefabs/Environment/Env_SansadDome.prefab", mats);
 
             ConfigureURPAssets();
@@ -81,6 +89,7 @@ namespace SansadSurfers.EditorTools
                 kettlePrefab,
                 springsPrefab,
                 magnetPrefab,
+                fobPrefab,
                 sansadDomePrefab,
                 mats,
                 volProfile,
@@ -361,47 +370,41 @@ namespace SansadSurfers.EditorTools
                 ApplyMaterials(seg, mats);
             }
 
-            // Side apron ground slabs wide enough to dissolve cleanly into horizon haze
+            // Outer ground aprons pushed clear of paved rail embankment & asphalt streets
             var groundApronMat = mats.ContainsKey("Mat_DesertGround") ? mats["Mat_DesertGround"] : mats["Mat_SandstoneDark"];
-            foreach (float sideX in new[] { -47f, 47f })
+            foreach (float sideX in new[] { -54.0f, 54.0f })
             {
                 var apron = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.DestroyImmediate(apron.GetComponent<Collider>());
                 apron.name = sideX < 0 ? "GroundApron_L" : "GroundApron_R";
                 apron.transform.SetParent(root.transform, false);
-                apron.transform.localPosition = new Vector3(sideX, -0.35f, 18f);
-                apron.transform.localScale = new Vector3(85f, 0.4f, 36f);
+                apron.transform.localPosition = new Vector3(sideX, -0.45f, 18f);
+                apron.transform.localScale = new Vector3(82f, 0.4f, 36f);
                 apron.GetComponent<Renderer>().sharedMaterial = groundApronMat;
             }
 
-            // Stylized embankment props along right side & outer left border for depth
+            // World-scale concrete railway embankment sidewalk along right corridor (eliminates stretched brown plank ground next to tracks)
+            var embankment = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.DestroyImmediate(embankment.GetComponent<Collider>());
+            embankment.name = "EmbankmentPaving_R";
+            embankment.transform.SetParent(root.transform, false);
+            embankment.transform.localPosition = new Vector3(6.75f, 0.08f, 18f);
+            embankment.transform.localScale = new Vector3(3.9f, 0.46f, 36f);
+            embankment.GetComponent<Renderer>().sharedMaterial = mats["Mat_Platform"];
+
+            // Chamfered concrete Indian Railways KM/Gradient marker posts (replaces bare yellow box)
+            var kmSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Environment/Env_KmPost.fbx");
             for (int row = 0; row < 2; row++)
             {
                 float rz = 6f + row * 18f;
-                // Compound sandstone wall post & festive tree cluster on right side
-                var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                UnityEngine.Object.DestroyImmediate(trunk.GetComponent<Collider>());
-                trunk.name = $"TreeTrunk_{row}";
-                trunk.transform.SetParent(root.transform, false);
-                trunk.transform.localPosition = new Vector3(7.4f, 1.3f, rz);
-                trunk.transform.localScale = new Vector3(0.45f, 1.4f, 0.45f);
-                trunk.GetComponent<Renderer>().sharedMaterial = mats["Mat_Wood"];
-
-                var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                UnityEngine.Object.DestroyImmediate(crown.GetComponent<Collider>());
-                crown.name = $"TreeCrown_{row}";
-                crown.transform.SetParent(root.transform, false);
-                crown.transform.localPosition = new Vector3(7.4f, 3.2f, rz);
-                crown.transform.localScale = new Vector3(2.5f, 2.2f, 2.5f);
-                crown.GetComponent<Renderer>().sharedMaterial = mats["Mat_AutoGreen"];
-
-                var pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                UnityEngine.Object.DestroyImmediate(pillar.GetComponent<Collider>());
-                pillar.name = $"KmPost_{row}";
-                pillar.transform.SetParent(root.transform, false);
-                pillar.transform.localPosition = new Vector3(5.3f, 0.55f, rz + 8f);
-                pillar.transform.localScale = new Vector3(0.28f, 1.1f, 0.45f);
-                pillar.GetComponent<Renderer>().sharedMaterial = mats["Mat_HazardYellow"];
+                if (kmSrc != null)
+                {
+                    var km = (GameObject)PrefabUtility.InstantiatePrefab(kmSrc);
+                    km.name = $"KmPost_{row}";
+                    km.transform.SetParent(root.transform, false);
+                    km.transform.localPosition = new Vector3(5.35f, 0.30f, rz + 8f);
+                    ApplyMaterials(km, mats);
+                }
 
                 // Distant sandstone colonnade block behind left platform for urban depth
                 var bldg = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -487,12 +490,22 @@ namespace SansadSurfers.EditorTools
             hiMesh.font = uiFont;
             chunk.stationSignHindiText = hiMesh;
 
-            // Cameo Gaiyya Cow cheering on the platform edge
+            // Cameo Gaiyya Cow cheering on the platform edge with soft contact shadow
             var cow = (GameObject)PrefabUtility.InstantiatePrefab(cowPrefab);
             cow.name = "CowCameo";
             cow.transform.SetParent(stationGroup.transform, false);
             cow.transform.localPosition = new Vector3(-5.55f, 1.05f, 22.8f);
             cow.transform.localRotation = Quaternion.Euler(0f, 138f, 0f);
+            var cowShadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.DestroyImmediate(cowShadow.GetComponent<Collider>());
+            cowShadow.name = "CowShadow";
+            cowShadow.transform.SetParent(cow.transform, false);
+            cowShadow.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+            cowShadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            cowShadow.transform.localScale = new Vector3(1.15f, 1.45f, 1f);
+            var cowShRend = cowShadow.GetComponent<Renderer>();
+            cowShRend.sharedMaterial = mats["Mat_ShadowBlob"];
+            cowShRend.shadowCastingMode = ShadowCastingMode.Off;
             chunk.cowCameo = cow;
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, "Assets/Prefabs/Environment/TrackChunk.prefab");
@@ -602,6 +615,7 @@ namespace SansadSurfers.EditorTools
             GameObject kettlePrefab,
             GameObject springsPrefab,
             GameObject magnetPrefab,
+            GameObject fobPrefab,
             GameObject sansadDomePrefab,
             Dictionary<string, Material> mats,
             VolumeProfile volProfile,
@@ -623,13 +637,15 @@ namespace SansadSurfers.EditorTools
 
             // Directional Sun Light
             var sunGo = new GameObject("SunLight");
-            sunGo.transform.rotation = Quaternion.Euler(42f, -34f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(29f, -38f, 0f);
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Palette.SunWarmLight;
-            sun.intensity = 1.25f;
+            sun.intensity = 1.48f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.65f;
+            sun.shadowStrength = 0.78f;
+            sun.shadowBias = 0.03f;
+            sun.shadowNormalBias = 0.22f;
             RenderSettings.sun = sun;
 
             // Global Post-Processing Volume
@@ -647,16 +663,18 @@ namespace SansadSurfers.EditorTools
             visualRoot.transform.SetParent(runnerGo.transform, false);
             runner.visualRoot = visualRoot.transform;
 
-            // Soft Blob Shadow Disc under Runner (never cast shadows)
-            var shadowDisc = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            // Soft Feathered Contact Shadow Quad under Runner (replaces old opaque blue sphere pedestal)
+            var shadowDisc = GameObject.CreatePrimitive(PrimitiveType.Quad);
             UnityEngine.Object.DestroyImmediate(shadowDisc.GetComponent<Collider>());
             shadowDisc.name = "ShadowBlob";
             shadowDisc.transform.SetParent(runnerGo.transform, false);
-            shadowDisc.transform.localPosition = new Vector3(0f, 0.045f, 0f);
-            shadowDisc.transform.localScale = new Vector3(0.85f, 0.02f, 0.85f);
+            shadowDisc.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+            shadowDisc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            shadowDisc.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
             var shadowRend = shadowDisc.GetComponent<Renderer>();
             shadowRend.sharedMaterial = mats["Mat_ShadowBlob"];
             shadowRend.shadowCastingMode = ShadowCastingMode.Off;
+            runner.shadowBlob = shadowDisc.transform;
 
             // Active Power-Up Attachments
             var autoVis = (GameObject)PrefabUtility.InstantiatePrefab(flyingAutoPrefab);
@@ -698,12 +716,24 @@ namespace SansadSurfers.EditorTools
             previewChar.name = "Char_MitraRunner_Preview";
             previewChar.transform.SetParent(visualRoot.transform, false);
 
-            // Guard Chaser (behind runner)
+            // Guard Chaser (staged on outer right track during Title, chases behind hero during run)
             var guardGo = new GameObject("GuardChaser");
-            guardGo.transform.position = new Vector3(0f, 0f, -2.35f);
+            guardGo.transform.position = new Vector3(-2.65f, 0.0f, -5.2f);
+            guardGo.transform.rotation = Quaternion.Euler(0f, 22f, 0f);
             var guardVis = (GameObject)PrefabUtility.InstantiatePrefab(guardPrefab);
             guardVis.name = "Root";
             guardVis.transform.SetParent(guardGo.transform, false);
+            var guardShadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.DestroyImmediate(guardShadow.GetComponent<Collider>());
+            guardShadow.name = "ShadowBlob";
+            guardShadow.transform.SetParent(guardGo.transform, false);
+            guardShadow.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+            guardShadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            guardShadow.transform.localScale = new Vector3(1.10f, 1.10f, 1f);
+            var guardShadowRend = guardShadow.GetComponent<Renderer>();
+            guardShadowRend.sharedMaterial = mats["Mat_ShadowBlob"];
+            guardShadowRend.shadowCastingMode = ShadowCastingMode.Off;
+            guardGo.AddComponent<ProceduralCharacterAnimator>();
             var guardChaser = guardGo.AddComponent<GuardChaser>();
             guardChaser.targetRunner = runner;
 
@@ -723,6 +753,7 @@ namespace SansadSurfers.EditorTools
             trackGen.barrierHighPrefab = barrierHighPrefab;
             trackGen.coinPrefab = coinPrefab;
             trackGen.powerUpPrefabs = powerUpPrefabs;
+            trackGen.fobPrefab = fobPrefab;
             trackGen.sansadDomeHorizon = domeGo.transform;
 
             // Main Camera

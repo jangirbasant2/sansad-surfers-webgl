@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_BallastOily
+  m_Shader: {fileID: 4800000, guid: 40b50af6d3e774842bba61a0d040d597, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _USEBOXPROJECTION_ON
+  - _USENORMALMAP_ON
+  - _USEORM_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: abd4233f0dba2074b9431589edf67e89, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: c989674cc9b7bdc459fedf86604764d8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: ea36fe91c06c12e458f7f5d867d45838, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 1.15
+    - _Cull: 2
+    - _Cutoff: 0.42
+    - _Metallic: 0.08
+    - _OcclusionStrength: 0.96
+    - _RimPower: 4
+    - _RimStrength: 0.04
+    - _Smoothness: 0.34
+    - _TriplanarScale: 0.42
+    - _UseBoxProjection: 1
+    - _UseNormalMap: 1
+    - _UseORM: 1
+    m_Colors:
+    - _BaseColor: {r: 0.62, g: 0.59, b: 0.56, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _RimColor: {r: 1, g: 0.84313726, b: 0.6039216, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -60,6 +60,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.32, g: 0.33, b: 0.35, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _RimColor: {r: 1, g: 0.9411765, b: 0.83137256, a: 1}
+    - _RimColor: {r: 1, g: 0.84313726, b: 0.6039216, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

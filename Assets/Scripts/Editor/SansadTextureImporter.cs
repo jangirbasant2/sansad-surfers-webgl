@@ -42,6 +42,7 @@ namespace SansadSurfers.EditorTools
             bool isSign = lower.Contains("/signs/");
             bool isSky = lower.Contains("/sky/");
             bool isFoliage = lower.Contains("foliage_albedo");
+            bool isShadow = lower.Contains("contact_shadow");
             bool isTrackOrGround = lower.Contains("ballast") || lower.Contains("asphalt") || lower.Contains("concrete");
 
             TextureImporterType targetType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
@@ -50,24 +51,24 @@ namespace SansadSurfers.EditorTools
             bool wantSrgb = !isNormal && !isOrm;
             if (imp.sRGBTexture != wantSrgb) { imp.sRGBTexture = wantSrgb; dirty = true; }
 
-            bool wantMip = !isSky;
+            bool wantMip = !isSky && !isShadow;
             if (imp.mipmapEnabled != wantMip) { imp.mipmapEnabled = wantMip; dirty = true; }
 
-            if (isFoliage && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; dirty = true; }
+            if ((isFoliage || isShadow) && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; dirty = true; }
 
-            FilterMode wantFilter = isSky ? FilterMode.Bilinear : FilterMode.Trilinear;
+            FilterMode wantFilter = (isSky || isShadow) ? FilterMode.Bilinear : FilterMode.Trilinear;
             if (imp.filterMode != wantFilter) { imp.filterMode = wantFilter; dirty = true; }
 
-            int wantAniso = isTrackOrGround ? 8 : (isSign || isSky ? 2 : 4);
+            int wantAniso = isTrackOrGround ? 8 : (isSign || isSky || isShadow ? 1 : 4);
             if (imp.anisoLevel != wantAniso) { imp.anisoLevel = wantAniso; dirty = true; }
 
-            TextureWrapMode wantWrap = (isSign || isSky || isFoliage) ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            TextureWrapMode wantWrap = (isSign || isSky || isFoliage || isShadow) ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             if (imp.wrapMode != wantWrap) { imp.wrapMode = wantWrap; dirty = true; }
 
             bool isSecondaryCharacterOrDetailMap = (isNormal || isOrm) &&
                 (lower.Contains("cotton_") || lower.Contains("wool_") || lower.Contains("bark_") ||
                  lower.Contains("rubber_") || lower.Contains("leather_") || lower.Contains("foliage_"));
-            int targetMax = isSky ? 1024 : (isSecondaryCharacterOrDetailMap ? 256 : 512);
+            int targetMax = isShadow ? 128 : ((isSky || isSign) ? 1024 : (isSecondaryCharacterOrDetailMap ? 256 : 512));
             if (imp.maxTextureSize != targetMax) { imp.maxTextureSize = targetMax; dirty = true; }
             if (imp.textureCompression != TextureImporterCompression.Compressed)
             {

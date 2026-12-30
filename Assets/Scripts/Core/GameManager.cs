@@ -203,6 +203,7 @@ namespace SansadSurfers.Core
             }
             if (guardChaser != null) guardChaser.ResetChaser();
             if (trackGenerator != null && runner != null) trackGenerator.InitializeGenerator(runner.transform);
+            trackGenerator?.HideMenuBackground();
 
             SetState(GameState.Playing);
             uiManager?.ShowOpeningGuide();
@@ -358,6 +359,10 @@ namespace SansadSurfers.Core
             if (!isPlaying && guardChaser != null)
             {
                 guardChaser.TickChaser(Time.unscaledDeltaTime, false);
+            }
+            if (!isPlaying && State == GameState.Title && trackGenerator != null)
+            {
+                trackGenerator.UpdateMenuBackground(Time.unscaledDeltaTime);
             }
 
             if (audioManager != null && runner != null)

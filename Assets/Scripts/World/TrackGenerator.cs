@@ -19,12 +19,15 @@ namespace SansadSurfers.World
         public GameObject barrierHighPrefab;
         public GameObject coinPrefab;
         public GameObject[] powerUpPrefabs; // 0: Magnet, 1: Kettle, 2: Springs, 3: 2x
+        public GameObject fobPrefab;
         public Transform sansadDomeHorizon;
 
         private ObjectPool<TrackChunk> _chunkPool;
         private readonly Dictionary<GameObject, Queue<GameObject>> _subPools = new Dictionary<GameObject, Queue<GameObject>>();
         private readonly List<TrackChunk> _activeChunks = new List<TrackChunk>();
         private readonly List<CollectibleItem> _activeCoins = new List<CollectibleItem>();
+        private GameObject _menuBgTrain;
+        private float _menuTrainZ = 38f;
 
         private Transform _player;
         private float _nextSpawnZ;
@@ -56,8 +59,8 @@ namespace SansadSurfers.World
                     actionOnRelease: ReleaseChunkContents,
                     actionOnDestroy: c => { if (c != null) Destroy(c.gameObject); },
                     collectionCheck: false,
-                    defaultCapacity: 10,
-                    maxSize: 16
+                    defaultCapacity: 14,
+                    maxSize: 22
                 );
                 PrewarmSubPools();
             }
@@ -70,6 +73,7 @@ namespace SansadSurfers.World
             PrewarmPrefab(barrierLowPrefab, 14);
             PrewarmPrefab(barrierHighPrefab, 12);
             PrewarmPrefab(coinPrefab, 160);
+            PrewarmPrefab(fobPrefab, 3);
             if (trainPrefabs != null)
             {
                 foreach (var t in trainPrefabs) PrewarmPrefab(t, 6);
@@ -142,14 +146,47 @@ namespace SansadSurfers.World
             _activeCoins.Clear();
 
             _rng = new System.Random(20261229);
-            _nextSpawnZ = -18f;
+            _nextSpawnZ = -90f;
             _chunkIndex = 0;
             _highScenery = SaveData.Current.highQuality;
 
-            for (int i = 0; i < ActiveAheadCount + 1; i++)
+            for (int i = 0; i < ActiveAheadCount + 3; i++)
             {
                 SpawnNextChunk();
             }
+        }
+
+        public void UpdateMenuBackground(float dt)
+        {
+            if (sansadDomeHorizon != null)
+            {
+                // Place Parliament dome cleanly in front of rear Main Menu camera looking toward -Z
+                sansadDomeHorizon.position = new Vector3(0f, -4f, -142f);
+            }
+            if (_menuBgTrain == null && trainPrefabs != null && trainPrefabs.Length > 0 && trainPrefabs[0] != null)
+            {
+                _menuBgTrain = Instantiate(trainPrefabs[0], transform);
+                _menuBgTrain.name = "MenuBackgroundTrain";
+                foreach (var col in _menuBgTrain.GetComponentsInChildren<Collider>(true)) col.enabled = false;
+                foreach (var obs in _menuBgTrain.GetComponentsInChildren<ObstacleCollider>(true)) obs.enabled = false;
+                var mover = _menuBgTrain.GetComponent<TrainMover>();
+                if (mover != null) mover.enabled = false;
+                _menuTrainZ = -88f;
+            }
+            if (_menuBgTrain != null)
+            {
+                _menuBgTrain.SetActive(true);
+                _menuTrainZ += dt * 11.5f;
+                if (_menuTrainZ > 36f) _menuTrainZ = -96f;
+                // Nose points +Z toward Menu camera while gliding past on outer track (+2.6 = screen-left from Title camera)
+                _menuBgTrain.transform.position = new Vector3(LaneWidth, 0f, _menuTrainZ);
+                _menuBgTrain.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+        }
+
+        public void HideMenuBackground()
+        {
+            if (_menuBgTrain != null) _menuBgTrain.SetActive(false);
         }
 
         private void ReleaseChunkContents(TrackChunk chunk)
@@ -230,23 +267,34 @@ namespace SansadSurfers.World
             chunk.SceneryIndex = _chunkIndex;
             chunk.SetScenery(_chunkIndex, _highScenery);
 
-            bool isStartChunk = _chunkIndex == 0;
-            bool isStation = isStartChunk || (_chunkIndex % 3 == 0);
-            var st = StationNames[(_chunkIndex / 3) % StationNames.Length];
-            chunk.SetStationVisuals(isStation, st.en, st.hi, isStartChunk || (_chunkIndex % 6 == 0));
+            bool isRearMenuFill = _nextSpawnZ < -20f;
+            bool isStartChunk = Mathf.Abs(_nextSpawnZ - (-18f)) < 1f;
+            bool isStation = isStartChunk || (!isRearMenuFill && _chunkIndex % 3 == 0);
+            int stationIdx = Mathf.Max(0, (_chunkIndex - 2) / 3);
+            var st = StationNames[stationIdx % StationNames.Length];
+            chunk.SetStationVisuals(isStation, st.en, st.hi, isStartChunk || (!isRearMenuFill && _chunkIndex % 6 == 0));
 
-            if (isStartChunk)
+            if (fobPrefab != null && (_chunkIndex == 1 || (!isRearMenuFill && _chunkIndex > 2 && _chunkIndex % 6 == 0)))
+            {
+                SpawnPooledChild(fobPrefab, chunk, new Vector3(0f, 0f, 10f));
+            }
+
+            if (isRearMenuFill)
+            {
+                // Clean empty approach rails extending behind Main Menu camera into horizon fog
+            }
+            else if (isStartChunk)
             {
                 // Clean safe opening runway with inviting Kursi Coins ahead of start pad (zLocal 24..34 => world +6..+16)
                 SpawnCoinLine(chunk, 0, 24f, 34f, 1.0f, 5);
             }
-            else if (_chunkIndex == 1)
+            else if (_chunkIndex == 3)
             {
                 // Introduce a single jump with two clear lanes and a visible coin trail.
                 SpawnBarrier(chunk, 0, 22f, highRoll: false);
                 SpawnCoinLine(chunk, 1, 10f, 28f, 1f, 6);
             }
-            else if (_chunkIndex == 2)
+            else if (_chunkIndex == 4)
             {
                 SpawnBarrier(chunk, -1, 20f, highRoll: true);
                 SpawnCoinLine(chunk, 0, 10f, 28f, 1f, 6);

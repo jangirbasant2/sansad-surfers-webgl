@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import requests
 
 OUT_PBR = Path("Assets/Textures/PBR")
@@ -208,55 +208,187 @@ def make_neutral_skin_maps():
     Image.fromarray(orm, "RGB").save(OUT_PBR / "skin_orm.png", optimize=True)
 
 
+def make_contact_shadow_texture():
+    size = 128
+    half = (size - 1) * 0.5
+    yy, xx = np.mgrid[0:size, 0:size]
+    dx = (xx - half) / half
+    dy = (yy - half) / half
+    r2 = dx * dx + dy * dy
+    edge = np.clip(1.0 - r2, 0.0, 1.0)
+    alpha = np.exp(-3.4 * r2) * (edge * edge)
+    rgba = np.zeros((size, size, 4), dtype=np.uint8)
+    rgba[..., 0] = 12
+    rgba[..., 1] = 12
+    rgba[..., 2] = 18
+    rgba[..., 3] = np.clip(alpha * 255.0, 0.0, 255.0).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(OUT_PBR / "contact_shadow.png", optimize=True)
+
+
 def generate_sign_atlases():
     OUT_SIGNS.mkdir(parents=True, exist_ok=True)
-    deva_font_path = Path("Assets/Fonts/NotoSansDevanagari-Bold.ttf")
-    nirmala_path = Path("C:/Windows/Fonts/Nirmala.ttc")
-    latin_paths = [
-        Path("C:/Windows/Fonts/arialbd.ttf"),
-        Path("C:/Windows/Fonts/calibrib.ttf"),
-        deva_font_path,
-    ]
-    latin_path = next(p for p in latin_paths if p.exists())
+    import base64
+    from playwright.sync_api import sync_playwright
 
-    # 1. Station Board Atlas (512x512, 4 stacked station boards UV rows 0..3)
-    board_img = Image.new("RGB", (512, 512), (245, 196, 12))
-    draw = ImageDraw.Draw(board_img)
-    font_en = ImageFont.truetype(str(latin_path), 36)
-    if nirmala_path.exists():
-        # Nirmala UI Bold supports both Devanagari and Latin punctuation cleanly
-        font_hi = ImageFont.truetype(str(nirmala_path), 27, index=1)
-    elif deva_font_path.exists():
-        font_hi = ImageFont.truetype(str(deva_font_path), 27)
-    else:
-        font_hi = font_en
-    stations = [
-        ("SANSAD JUNCTION", "संसद जंक्शन  |  MSL 216m"),
-        ("JUMLA NAGAR", "जुमला नगर  |  PLATFORM 1"),
-        ("CHAI CHOWK", "चाय चौक  |  EXPRESS HALT"),
-        ("SAMOSA HALT", "समोसा हॉल्ट  |  LOKTANTRA"),
-    ]
-    for idx, (en, hi) in enumerate(stations):
-        y0 = idx * 128
-        draw.rectangle([10, y0 + 10, 502, y0 + 118], fill=(247, 198, 0), outline=(29, 32, 54), width=8)
-        draw.text((256, y0 + 46), en, fill=(24, 26, 44), font=font_en, anchor="mm")
-        draw.text((256, y0 + 88), hi, fill=(124, 34, 59), font=font_hi, anchor="mm")
-    board_img.save(OUT_SIGNS / "station_boards_albedo.png", optimize=True)
+    noto_path = Path("Assets/Fonts/NotoSansDevanagari-Bold.ttf")
+    font_face_css = ""
+    if noto_path.exists():
+        b64 = base64.b64encode(noto_path.read_bytes()).decode("ascii")
+        font_face_css = f"@font-face {{ font-family: 'NotoDevaLocal'; src: url(data:font/ttf;base64,{b64}) format('truetype'); font-weight: 700; }}"
 
-    # 2. Mohalla Shop & Roadside Sign Atlas (512x512, 4 stacked strips)
-    shop_img = Image.new("RGB", (512, 512), (255, 245, 224))
-    sdraw = ImageDraw.Draw(shop_img)
-    shops = [
-        ("CHAI TAPRI", (255, 109, 31), (255, 247, 230)),
-        ("SAMOSA POINT", (247, 198, 0), (29, 32, 54)),
-        ("PAN PARLOUR", (29, 86, 163), (255, 247, 230)),
-        ("HORN OK PLEASE", (30, 148, 72), (255, 210, 63)),
-    ]
-    for idx, (txt, bg, fg) in enumerate(shops):
-        y0 = idx * 128
-        sdraw.rectangle([8, y0 + 8, 504, y0 + 120], fill=bg, outline=(29, 32, 54), width=8)
-        sdraw.text((256, y0 + 64), txt, fill=fg, font=font_en, anchor="mm")
-    shop_img.save(OUT_SIGNS / "shop_signs_albedo.png", optimize=True)
+    html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  {font_face_css}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{ width: 1024px; height: 1024px; overflow: hidden; background: #1c1f2e; }}
+  .atlas {{ width: 1024px; height: 1024px; display: flex; flex-direction: column; }}
+  .board {{
+    position: relative;
+    width: 1024px;
+    height: 256px;
+    padding: 14px;
+    background: linear-gradient(180deg, #252836 0%, #171923 100%);
+  }}
+  .enamel {{
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 6px solid #161822;
+    border-radius: 8px;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(255,232,120,0.22) 0%, rgba(0,0,0,0.0) 65%),
+      linear-gradient(180deg, #F6BC08 0%, #EDA900 58%, #DC9600 100%);
+    box-shadow: inset 0 0 26px rgba(45, 28, 6, 0.24), inset 0 4px 0 rgba(255, 248, 210, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }}
+  /* Subtle weathered paint smudge & horizontal grime near bottom border */
+  .enamel::after {{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(80,45,10,0.02) 0px, rgba(80,45,10,0.02) 6px, transparent 6px, transparent 22px),
+      linear-gradient(180deg, rgba(35,24,10,0.06) 0%, transparent 18%, transparent 80%, rgba(30,22,8,0.14) 100%);
+    pointer-events: none;
+  }}
+  .rivet {{
+    position: absolute; width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #8f96a4, #2b2f3d);
+    border: 1px solid #11131b;
+    z-index: 2;
+  }}
+  .r-tl {{ top: 10px; left: 10px; }} .r-tr {{ top: 10px; right: 10px; }}
+  .r-bl {{ bottom: 10px; left: 10px; }} .r-br {{ bottom: 10px; right: 10px; }}
+  .hi {{
+    position: relative; z-index: 1;
+    font-family: 'NotoDevaLocal', 'Nirmala UI', sans-serif;
+    font-weight: 700;
+    font-size: 54px;
+    line-height: 1.15;
+    color: #13151e;
+    letter-spacing: 0px;
+    margin-bottom: 2px;
+  }}
+  .en {{
+    position: relative; z-index: 1;
+    font-family: 'Bahnschrift SemiCondensed', 'Arial Narrow', 'Impact', 'Arial', sans-serif;
+    font-weight: 800;
+    font-size: 58px;
+    line-height: 1.05;
+    color: #141620;
+    letter-spacing: 2.2px;
+  }}
+  .meta {{
+    position: relative; z-index: 1;
+    font-family: 'Arial', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 1.6px;
+    color: #5c192a;
+    margin-top: 6px;
+  }}
+</style>
+</head>
+<body>
+<div class="atlas">
+  <div class="board"><div class="enamel"><div class="rivet r-tl"></div><div class="rivet r-tr"></div><div class="rivet r-bl"></div><div class="rivet r-br"></div><div class="hi">संसद जंक्शन</div><div class="en">SANSAD JUNCTION</div><div class="meta">MSL 216m &nbsp;|&nbsp; PLATFORM 1</div></div></div>
+  <div class="board"><div class="enamel"><div class="rivet r-tl"></div><div class="rivet r-tr"></div><div class="rivet r-bl"></div><div class="rivet r-br"></div><div class="hi">जुमला नगर</div><div class="en">JUMLA NAGAR</div><div class="meta">MSL 204m &nbsp;|&nbsp; EXPRESS STOP</div></div></div>
+  <div class="board"><div class="enamel"><div class="rivet r-tl"></div><div class="rivet r-tr"></div><div class="rivet r-bl"></div><div class="rivet r-br"></div><div class="hi">चाय चौक</div><div class="en">CHAI CHOWK</div><div class="meta">MSL 210m &nbsp;|&nbsp; KULHAD SPECIAL</div></div></div>
+  <div class="board"><div class="enamel"><div class="rivet r-tl"></div><div class="rivet r-tr"></div><div class="rivet r-bl"></div><div class="rivet r-br"></div><div class="hi">समोसा हॉल्ट</div><div class="en">SAMOSA HALT</div><div class="meta">MSL 198m &nbsp;|&nbsp; LOKTANTRA LINE</div></div></div>
+</div>
+</body>
+</html>"""
+
+    shop_html = """<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1024px; height: 1024px; overflow: hidden; background: #1d2036; }
+  .atlas { width: 1024px; height: 1024px; display: flex; flex-direction: column; }
+  .row {
+    width: 1024px; height: 256px; padding: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .plate {
+    width: 100%; height: 100%;
+    border: 8px solid #161822; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: inset 0 0 22px rgba(0,0,0,0.22);
+    font-family: 'Bahnschrift SemiCondensed', 'Arial Narrow', 'Arial Black', sans-serif;
+    font-weight: 800; letter-spacing: 3px;
+  }
+  .r0 { background: linear-gradient(180deg, #E8621E, #C94D14); color: #FFF5E0; }
+  .r1 { background: linear-gradient(180deg, #F4BA08, #D99B00); color: #181A28; }
+  .r2 { background: linear-gradient(180deg, #1E4C8F, #14366A); color: #FFF5E0; }
+  .r3 { background: linear-gradient(180deg, #217A42, #175C30); color: #FFD954; }
+  .main { font-size: 76px; line-height: 1.05; }
+  .sub { font-size: 28px; opacity: 0.92; margin-top: 8px; letter-spacing: 4px; }
+</style>
+</head>
+<body>
+<div class="atlas">
+  <div class="row"><div class="plate r0"><div class="main">CHAI TAPRI</div><div class="sub">GARAM KULHAD CHAI &bull; PARLE-G</div></div></div>
+  <div class="row"><div class="plate r1"><div class="main">SAMOSA POINT</div><div class="sub">HOT KACHORI &bull; CHUTNEY</div></div></div>
+  <div class="row"><div class="plate r2"><div class="main">PAN PARLOUR</div><div class="sub">MEETHA &bull; COLD DRINKS</div></div></div>
+  <div class="row"><div class="plate r3"><div class="main">HORN OK PLEASE</div><div class="sub">BHARAT PARODY EXPRESS</div></div></div>
+</div>
+</body>
+</html>"""
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1024, "height": 1024})
+        page.set_content(html, wait_until="load")
+        page.screenshot(path=str(OUT_SIGNS / "station_boards_albedo.png"))
+        page.set_content(shop_html, wait_until="load")
+        page.screenshot(path=str(OUT_SIGNS / "shop_signs_albedo.png"))
+        browser.close()
+
+    # Save a close-up verification crop of Row 0 (SANSAD JUNCTION)
+    full = Image.open(OUT_SIGNS / "station_boards_albedo.png")
+    crop_dir = Path("Docs/Screenshots/Overhaul")
+    crop_dir.mkdir(parents=True, exist_ok=True)
+    full.crop((0, 0, 1024, 256)).save(crop_dir / "sign_sansad_junction_closeup.png", optimize=True)
+
+
+def soften_ballast_texture():
+    """Smooth harsh sub-pixel gravel grain slightly to prevent shimmer on WebGL while keeping macro depth."""
+    raw_dir = CACHE / "ballast"
+    cand = sorted(raw_dir.glob("*diff*")) or sorted(raw_dir.glob("*albedo*"))
+    src_path = cand[0] if cand else (OUT_PBR / "ballast_albedo.png")
+    img = Image.open(src_path).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+    soft = img.filter(ImageFilter.GaussianBlur(radius=0.65))
+    arr = np.asarray(img, dtype=np.float32) * 0.55 + np.asarray(soft, dtype=np.float32) * 0.45
+    Image.fromarray(arr.clip(0, 255).astype(np.uint8), "RGB").save(OUT_PBR / "ballast_albedo.png", optimize=True)
 
 
 def write_credits(credits):

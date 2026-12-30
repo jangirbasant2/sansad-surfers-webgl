@@ -55,20 +55,21 @@ namespace SansadSurfers.Core
         public static readonly Color CowSpot = Hex("#3D2E29");
         public static readonly Color CowPink = Hex("#F2A69E");
 
-        // Sky, Lighting, Shadow & UI
-        public static readonly Color SunWarmLight = Hex("#FFF0D4");
-        public static readonly Color SkyZenith = Hex("#4B8CE8");
-        public static readonly Color SkyMid = Hex("#9EC7F5");
-        public static readonly Color SkyHorizon = Hex("#FFE3A8");
-        public static readonly Color FogWarm = Hex("#F5D4A0");
-        public static readonly Color AmbientSky = Hex("#6D92C9");
-        public static readonly Color AmbientEquator = Hex("#B89E82");
-        public static readonly Color AmbientGround = Hex("#46393A");
+            // Sky, Lighting, Shadow & UI
+        public static readonly Color SunWarmLight = Hex("#FFD79A");
+        public static readonly Color SkyZenith = Hex("#2C6FD1");
+        public static readonly Color SkyMid = Hex("#6AA8E8");
+        public static readonly Color SkyHorizon = Hex("#F7BC6B");
+        public static readonly Color FogWarm = Hex("#F2C482");
+        public static readonly Color AmbientSky = Hex("#6FA8E8");
+        public static readonly Color AmbientEquator = Hex("#E8BA84");
+        public static readonly Color AmbientGround = Hex("#695043");
         public static readonly Color ShadowIndigo = Hex("#2D3154");
         public static readonly Color ShadowToonTint = Hex("#6B729E");
 
         // UI & VFX
         public static readonly Color UIPanelDark = Hex("#1F233D");
+        public static readonly Color RailIndigo = Hex("#112A4E");
         public static readonly Color UIPanelCream = Hex("#FFF7E6");
         public static readonly Color UIInkDark = Hex("#1D2036");
         public static readonly Color GlowCyan = Hex("#33E0FA");

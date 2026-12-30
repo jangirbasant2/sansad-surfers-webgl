@@ -12,7 +12,8 @@ namespace SansadSurfers.EditorTools
             "Assets/Models/Environment/Env_TrackSegment.fbx",
             "Assets/Models/Environment/Env_OHE_Gantry.fbx",
             "Assets/Models/Environment/Env_StationPlatform.fbx",
-            "Assets/Models/Environment/Env_ChaiTapri.fbx"
+            "Assets/Models/Environment/Env_ChaiTapri.fbx",
+            "Assets/Models/Environment/Env_KmPost.fbx"
         };
 
         [MenuItem("Tools/Sansad Surfers/Batch Static Track Visuals")]
@@ -62,7 +63,7 @@ namespace SansadSurfers.EditorTools
                 string n = child.name;
                 bool include = station
                     ? n.StartsWith("StationPlatform_") || n == "ChaiTapri"
-                    : n.StartsWith("TrackSeg_") || n.StartsWith("OHE_Gantry_");
+                    : n.StartsWith("TrackSeg_") || n.StartsWith("OHE_Gantry_") || n == "EmbankmentPaving_R" || n.StartsWith("KmPost_");
                 if (!include) continue;
                 foreach (var r in child.GetComponentsInChildren<MeshRenderer>(true))
                 {

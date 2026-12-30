@@ -32,6 +32,20 @@ namespace SansadSurfers.Player
             _currentX = 0f;
             _catching = false;
             _catchElapsed = 0f;
+            transform.rotation = Quaternion.identity;
+            bool isTitle = Core.GameManager.Instance != null && Core.GameManager.Instance.State == Core.GameState.Title;
+            if (isTitle && targetRunner != null)
+            {
+                Vector3 rp = targetRunner.transform.position;
+                transform.position = new Vector3(-2.65f, 0.0f, rp.z - 5.2f);
+                transform.rotation = Quaternion.Euler(0f, 22f, 0f);
+                if (_anim != null)
+                {
+                    _anim.SetPoseState(RunnerAnimPose.MenuIdle);
+                    _anim.Tick(0f, 0f, 0f);
+                }
+                return;
+            }
             SyncTransform(0f);
             _anim.SetPoseState(RunnerAnimPose.MenuIdle);
         }
@@ -62,14 +76,25 @@ namespace SansadSurfers.Player
                     _currentX = Mathf.Lerp(_currentX, targetRunner.transform.position.x, lunge);
                     Vector3 p = targetRunner.transform.position;
                     transform.position = new Vector3(_currentX, p.y * 0.85f, p.z + _currentOffsetZ);
+                    transform.rotation = Quaternion.identity;
                     _anim.SetPoseState(RunnerAnimPose.GuardLunge);
                     _anim.Tick(dt, 0f, 0f);
                     return;
+                }
+                Vector3 rp = targetRunner.transform.position;
+                bool isEnded = Core.GameManager.Instance != null && Core.GameManager.Instance.State == Core.GameState.Ended;
+                if (!isEnded)
+                {
+                    // Stage RPF Guard cleanly on right-side outer track (-2.65, z - 5.2) framed inside screen without overlapping hero
+                    transform.position = new Vector3(-2.65f, 0.0f, rp.z - 5.2f);
+                    transform.rotation = Quaternion.Euler(0f, 22f, 0f);
                 }
                 _anim.SetPoseState(RunnerAnimPose.MenuIdle);
                 _anim.Tick(dt, 0f, 0f);
                 return;
             }
+
+            transform.rotation = Quaternion.identity;
 
             if (_alertTimer > 0f && !targetRunner.IsDead)
             {

@@ -58,6 +58,25 @@ namespace SansadSurfers.EditorTools
                     Capture(camera, target, focus + angles[v], focus, labels[p] + "-" + views[v]);
                 Object.DestroyImmediate(model);
             }
+            var chaiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Characters/Char_ChaiBhaiya.prefab");
+            if (chaiPrefab != null)
+            {
+                var chai = (GameObject)PrefabUtility.InstantiatePrefab(chaiPrefab);
+                var anim = chai.GetComponent<ProceduralCharacterAnimator>();
+                anim.CacheRigBones();
+                anim.SetPoseState(RunnerAnimPose.MenuIdle);
+                for (int i = 0; i < 47; i++) anim.Tick(1f / 60f, 1f, 0f);
+                var shMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Mat_ShadowBlob.mat");
+                var sh = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                sh.transform.SetPositionAndRotation(new Vector3(0f, 0.022f, 0f), Quaternion.Euler(90f, 0f, 0f));
+                sh.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
+                sh.GetComponent<Renderer>().sharedMaterial = shMat;
+                Vector3 cFocus = new Vector3(0f, 0.72f, 0f);
+                Capture(camera, target, cFocus + angles[0], cFocus, "chai-front");
+                Capture(camera, target, cFocus + angles[2], cFocus, "chai-three-quarter");
+                Object.DestroyImmediate(sh);
+                Object.DestroyImmediate(chai);
+            }
             var autoPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/PowerUps/Vehicle_FlyingAuto.prefab");
             var auto = (GameObject)PrefabUtility.InstantiatePrefab(autoPrefab);
             var renderers = auto.GetComponentsInChildren<Renderer>();
@@ -180,6 +199,45 @@ namespace SansadSurfers.EditorTools
                     }
                 }
                 CaptureToPath(camera, target, new Vector3(0f, 3.65f, -5.8f), new Vector3(0f, 1.35f, 18f), "Docs/Screenshots/Realism/06_gameplay_chase_view.png");
+
+                // 07: Exact 3D Main Menu staging camera (+Z looking -Z toward hero ChaiBhaiya, Guard on Platform 1, FOB, OHE wires, Dome & passing train)
+                Directory.CreateDirectory("Docs/Screenshots/Overhaul");
+                for (int i = temp.Count - 1; i >= 0; i--) { if (temp[i] != null) Object.DestroyImmediate(temp[i]); temp.RemoveAt(i); }
+                Shader.SetGlobalFloat("_CurvatureX", 0f);
+                Shader.SetGlobalFloat("_CurvatureY", 0f);
+                for (int i = 0; i < 4; i++)
+                {
+                    float cz = -90f + i * 36f;
+                    var ch = Spawn("Assets/Prefabs/Environment/TrackChunk.prefab", new Vector3(0f, 0f, cz));
+                    var tc = ch != null ? ch.GetComponent<SansadSurfers.World.TrackChunk>() : null;
+                    if (tc != null)
+                    {
+                        tc.SetScenery(i % 3, true);
+                        tc.SetStationVisuals(Mathf.Abs(cz - (-18f)) < 1f, "SANSAD JUNCTION", "", Mathf.Abs(cz - (-18f)) < 1f);
+                    }
+                }
+                Spawn("Assets/Prefabs/Environment/Env_FootOverbridge.prefab", new Vector3(0f, 0f, -44f));
+                Spawn("Assets/Prefabs/Trains/Train_VandeBharatBlue.prefab", new Vector3(2.6f, 0f, -15f), Quaternion.Euler(0f, 180f, 0f));
+                var dome = GameObject.Find("SansadDomeHorizon");
+                Vector3 oldDomePos = dome != null ? dome.transform.position : Vector3.zero;
+                if (dome != null) dome.transform.position = new Vector3(0f, -4f, -142f);
+                var chaiMenu = Spawn("Assets/Prefabs/Characters/Char_ChaiBhaiya.prefab", Vector3.zero);
+                if (chaiMenu != null)
+                {
+                    var ca = chaiMenu.GetComponent<ProceduralCharacterAnimator>();
+                    if (ca != null) { ca.CacheRigBones(); ca.SetPoseState(RunnerAnimPose.MenuIdle); for (int k = 0; k < 40; k++) ca.Tick(1f / 60f, 0f, 0f); }
+                }
+                if (sceneRunner != null) sceneRunner.SetActive(false);
+                if (sceneGuard != null)
+                {
+                    sceneGuard.SetActive(true);
+                    sceneGuard.transform.SetPositionAndRotation(new Vector3(-2.65f, 0.0f, -5.2f), Quaternion.Euler(0f, 22f, 0f));
+                    var ga = sceneGuard.GetComponentInChildren<ProceduralCharacterAnimator>();
+                    if (ga != null) { ga.CacheRigBones(); ga.SetPoseState(RunnerAnimPose.MenuIdle); for (int k = 0; k < 20; k++) ga.Tick(1f / 60f, 0f, 0f); }
+                }
+                camera.fieldOfView = 48f;
+                CaptureToPath(camera, target, new Vector3(0.35f, 1.85f, 3.8f), new Vector3(0.15f, 0.92f, 0.1f), "Docs/Screenshots/Overhaul/menu_scene_3d.png");
+                if (dome != null) dome.transform.position = oldDomePos;
             }
             finally
             {

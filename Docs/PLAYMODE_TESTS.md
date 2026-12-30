@@ -1,6 +1,6 @@
 # Test results
 
-Unity 6000.3.31f1 batchmode completed both suites cleanly after the Realism PBR, Web Audio, and WebGL fixes:
+Unity 6000.3.31f1 batchmode completed both suites cleanly after the Visual, Character, Sign & Menu Overhaul (PlayMode duration `14.84s`, EditMode duration `0.95s`):
 
 ## EditMode (4/4 passed)
 

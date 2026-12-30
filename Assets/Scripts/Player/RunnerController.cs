@@ -30,6 +30,7 @@ namespace SansadSurfers.Player
 
         [Header("Runtime Visual References")]
         public Transform visualRoot;
+        public Transform shadowBlob;
         public GameObject flyingAutoVisual;
         public GameObject pushpakKettleVisual;
         public GameObject jumlaSpringsVisual;
@@ -122,6 +123,7 @@ namespace SansadSurfers.Player
                 flyingAutoVisual.AddComponent<VehicleVisualMotion>();
             if (pushpakKettleVisual != null && pushpakKettleVisual.GetComponent<VehicleVisualMotion>() == null)
                 pushpakKettleVisual.AddComponent<VehicleVisualMotion>();
+            if (shadowBlob == null) shadowBlob = transform.Find("ShadowBlob");
         }
 
         public void SetAnimator(ProceduralCharacterAnimator anim)
@@ -316,6 +318,14 @@ namespace SansadSurfers.Player
 
         public void StepVisualAnimator(float dt, bool isPlaying)
         {
+            if (shadowBlob != null)
+            {
+                Vector3 rp = _rb != null ? _rb.position : transform.position;
+                float air = Mathf.Max(0f, rp.y - _groundFloorY);
+                shadowBlob.position = new Vector3(rp.x, _groundFloorY + 0.025f, rp.z);
+                float sc = Mathf.Clamp(1.05f - air * 0.11f, 0.42f, 1.05f);
+                shadowBlob.localScale = new Vector3(sc, sc, 1f);
+            }
             if (_animator == null) return;
             if (!isPlaying && !IsDead)
             {

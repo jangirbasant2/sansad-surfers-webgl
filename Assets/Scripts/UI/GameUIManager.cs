@@ -657,7 +657,16 @@ namespace SansadSurfers.UI
                 var spec = CharacterSpec.Get((CharacterId)save.selectedCharacter);
                 titleSelectedNetaText.text = $"SELECTED: {spec.displayName.ToUpperInvariant()}";
             }
-            if (titleAudioToggleLabel != null) titleAudioToggleLabel.text = muteTxt;
+            if (titleAudioToggleLabel != null)
+            {
+                titleAudioToggleLabel.text = muteTxt;
+                titleAudioToggleLabel.color = anyMuted ? Palette.UIInkDark : Palette.UIPanelCream;
+            }
+            if (titleAudioToggleButton != null)
+            {
+                var aImg = titleAudioToggleButton.GetComponent<UnityEngine.UI.Image>();
+                if (aImg != null) aImg.color = anyMuted ? Palette.StationYellow : Palette.RailIndigo;
+            }
             if (hudMuteLabel != null) hudMuteLabel.text = anyMuted ? "OFF" : "ON";
 
             RefreshCharacterCard();

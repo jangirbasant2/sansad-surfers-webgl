@@ -42,6 +42,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_White
+    second: {fileID: 2100000, guid: 551c4e39904a4e34a87e5d570cca0f97, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_WhiteHair
     second: {fileID: 2100000, guid: 22b4933d4b1e66546a308957ee320f31, type: 2}
   materials:

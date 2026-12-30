@@ -12,13 +12,33 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_HeadlightGlow
+    second: {fileID: 2100000, guid: 7b3d55e173d2143498eafbe4aecfd6f3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_InkDark
+    second: {fileID: 2100000, guid: 327a351babd9751449f8e16b399c922b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_Saffron
     second: {fileID: 2100000, guid: c699dba87293c5a478c2eb8f59fb815c, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_ShopSign
+    second: {fileID: 2100000, guid: 08c6d3dc527ab3147aa6d3f3487a5331, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_Terracotta
     second: {fileID: 2100000, guid: 7b6149323afb0ab4cb950db29b17cf01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_White
+    second: {fileID: 2100000, guid: 551c4e39904a4e34a87e5d570cca0f97, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

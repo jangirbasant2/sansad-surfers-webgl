@@ -44,6 +44,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Mat_SkinWarm
     second: {fileID: 2100000, guid: e621e97a368562c43aed224da6965ddb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_White
+    second: {fileID: 2100000, guid: 551c4e39904a4e34a87e5d570cca0f97, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_WoodLathi
+    second: {fileID: 2100000, guid: 2868a2156ad48c044867909da392781b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

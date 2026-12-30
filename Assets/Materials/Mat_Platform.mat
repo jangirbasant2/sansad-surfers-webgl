@@ -46,26 +46,26 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
-    - _BumpScale: 0.9
+    - _BumpScale: 0.95
     - _Cull: 2
     - _Cutoff: 0.42
     - _Metallic: 0
-    - _OcclusionStrength: 0.88
+    - _OcclusionStrength: 0.9
     - _OutlineWidth: 0.004
     - _RimPower: 4
-    - _RimStrength: 0.08
-    - _Smoothness: 0.34
+    - _RimStrength: 0.06
+    - _Smoothness: 0.32
     - _ToonSmooth: 0.035
     - _ToonThreshold: 0.06
-    - _TriplanarScale: 0.32
+    - _TriplanarScale: 0.35
     - _UseBoxProjection: 1
     - _UseNormalMap: 1
     - _UseORM: 1
     m_Colors:
-    - _BaseColor: {r: 0.98, g: 0.95, b: 0.9, a: 1}
+    - _BaseColor: {r: 0.96, g: 0.93, b: 0.88, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OutlineColor: {r: 0.1764706, g: 0.19215687, b: 0.32941177, a: 1}
-    - _RimColor: {r: 1, g: 0.9411765, b: 0.83137256, a: 1}
+    - _RimColor: {r: 1, g: 0.84313726, b: 0.6039216, a: 1}
     - _ShadowTint: {r: 0.41960785, g: 0.44705883, b: 0.61960787, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

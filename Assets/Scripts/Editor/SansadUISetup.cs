@@ -113,47 +113,44 @@ namespace SansadSurfers.EditorTools
             mgr.titlePanel = panel;
             Transform pt = panel.transform;
 
-            // Top Left: Satire pill & Best Score pill
-            mgr.titleSatireButton = CreateButton(pt, "SatireNoticeBtn", "SATIRE NOTICE", Palette.NavySuit, Palette.UIPanelCream, 20, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(36f, -32f), new Vector2(240f, 56f), out _);
+            // Unified Indian Railways Indigo (#112A4E) + Gold Border top status pills with safe margin above Station Board
+            mgr.titleSatireButton = CreateButton(pt, "SatireNoticeBtn", "SATIRE NOTICE", Palette.RailIndigo, Palette.UIPanelCream, 19, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -26f), new Vector2(226f, 52f), out _, Palette.MarigoldGold);
 
-            var bestCard = CreateComicBox(pt, "TitleBestPill", Palette.UIPanelDark, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(292f, -32f), new Vector2(270f, 56f), raycast: false);
-            mgr.titleBestText = CreateTmp(bestCard.transform, "BestTxt", "BEST SCORE: 0", 22, Palette.CoinGold, FontStyles.Bold, TextAlignmentOptions.Center);
+            var bestCard = CreateComicBox(pt, "TitleBestPill", Palette.RailIndigo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(274f, -26f), new Vector2(252f, 52f), raycast: false, borderColor: Palette.MarigoldGold);
+            mgr.titleBestText = CreateTmp(bestCard.transform, "BestTxt", "BEST SCORE: 0", 20, Palette.CoinGold, FontStyles.Bold, TextAlignmentOptions.Center);
             Stretch(mgr.titleBestText.rectTransform, 10, 4, 10, 4);
 
-            // Top Right: Coins & Audio Toggle
-            var coinsCard = CreateComicBox(pt, "TitleCoinsPill", Palette.UIPanelCream, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-240f, -32f), new Vector2(280f, 56f), raycast: false);
-            mgr.titleCoinsText = CreateTmp(coinsCard.transform, "CoinsTxt", "KURSI COINS: 0", 22, Palette.UIInkDark, FontStyles.Bold, TextAlignmentOptions.Center);
+            var coinsCard = CreateComicBox(pt, "TitleCoinsPill", Palette.RailIndigo, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-228f, -26f), new Vector2(256f, 52f), raycast: false, borderColor: Palette.MarigoldGold);
+            mgr.titleCoinsText = CreateTmp(coinsCard.transform, "CoinsTxt", "KURSI COINS: 0", 20, Palette.CoinGold, FontStyles.Bold, TextAlignmentOptions.Center);
             Stretch(mgr.titleCoinsText.rectTransform, 10, 4, 10, 4);
 
-            mgr.titleAudioToggleButton = CreateButton(pt, "TitleAudioBtn", "AUDIO: ON", Palette.StationYellow, Palette.UIInkDark, 20, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -32f), new Vector2(188f, 56f), out mgr.titleAudioToggleLabel);
+            mgr.titleAudioToggleButton = CreateButton(pt, "TitleAudioBtn", "AUDIO: ON", Palette.RailIndigo, Palette.UIPanelCream, 19, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-32f, -26f), new Vector2(182f, 52f), out mgr.titleAudioToggleLabel, Palette.MarigoldGold);
 
-            // Upper Banner: Sansad Surfers Title Logo (leaves middle screen clean for waving character!)
-            var logoBox = CreateRect(pt, "HeroLogoGroup", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f), new Vector2(860f, 185f));
-            var mainTitle = CreateTmp(logoBox.transform, "GameTitle", "SANSAD SURFERS", 74, Palette.SaffronAccent, FontStyles.Bold, TextAlignmentOptions.Center);
-            mainTitle.outlineWidth = 0.24f;
+            // High-Contrast Header Plaque: Dark Indigo Scrim + Thick Title Silhouette + Gold Rail Subtitle Pill
+            var logoPlaque = CreateComicBox(pt, "HeroLogoGroup", new Color(Palette.RailIndigo.r, Palette.RailIndigo.g, Palette.RailIndigo.b, 0.88f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(780f, 158f), raycast: false, borderColor: Palette.MarigoldGold);
+            var mainTitle = CreateTmp(logoPlaque.transform, "GameTitle", "SANSAD SURFERS", 72, Palette.CoinGold, FontStyles.Bold, TextAlignmentOptions.Center);
+            mainTitle.outlineWidth = 0.28f;
             mainTitle.outlineColor = Palette.UIInkDark;
-            AnchorBox(mainTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(840f, 92f));
+            AnchorBox(mainTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(750f, 88f));
 
-            var subPill = CreateComicBox(logoBox.transform, "SubtitleBadge", Palette.RailwayBlue, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(460f, 44f), raycast: false);
-            var subTxt = CreateTmp(subPill.transform, "SubtitleTxt", "RAIL SE SANSAD  •  KURSI RUN", 21, Palette.CoinGold, FontStyles.Bold, TextAlignmentOptions.Center);
+            var subPill = CreateComicBox(logoPlaque.transform, "SubtitleBadge", Palette.RailIndigo, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(468f, 40f), raycast: false, borderColor: Palette.SaffronAccent);
+            var subTxt = CreateTmp(subPill.transform, "SubtitleTxt", "RAIL SE SANSAD  •  KURSI RUN", 20, Palette.UIPanelCream, FontStyles.Bold, TextAlignmentOptions.Center);
             Stretch(subTxt.rectTransform, 8, 2, 8, 2);
 
-            // Selected Neta Pill on left-mid bottom
-            var netaPill = CreateComicBox(pt, "SelectedNetaPill", Palette.UIPanelDark, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 198f), new Vector2(360f, 44f), raycast: false);
-            mgr.titleSelectedNetaText = CreateTmp(netaPill.transform, "SelectedNetaTxt", "SELECTED: MITRA RUNNER", 19, Palette.UIPanelCream, FontStyles.Bold, TextAlignmentOptions.Center);
-            Stretch(mgr.titleSelectedNetaText.rectTransform, 8, 2, 8, 2);
+            // Sleek Selected Neta badge integrated cleanly directly above bottom action bar (never covers hero feet)
+            var netaPill = CreateComicBox(pt, "SelectedNetaPill", Palette.RailIndigo, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 146f), new Vector2(340f, 38f), raycast: false, borderColor: Palette.MarigoldGold);
+            mgr.titleSelectedNetaText = CreateTmp(netaPill.transform, "SelectedNetaTxt", "SELECTED: MITRA RUNNER", 18, Palette.CoinGold, FontStyles.Bold, TextAlignmentOptions.Center);
+            Stretch(mgr.titleSelectedNetaText.rectTransform, 10, 2, 10, 2);
 
-            // Prompt Text
-            var promptGo = CreateRect(pt, "PromptHolder", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 152f), new Vector2(680f, 36f));
-            mgr.titlePromptText = CreateTmp(promptGo.transform, "PromptTxt", "PRESS ENTER OR TAP PLAY TO BOARD EXPRESS", 20, Palette.UIPanelCream, FontStyles.Bold, TextAlignmentOptions.Center);
-            mgr.titlePromptText.outlineWidth = 0.2f;
-            mgr.titlePromptText.outlineColor = Palette.UIInkDark;
-            Stretch(mgr.titlePromptText.rectTransform, 0, 0, 0, 0);
+            // Bottom Action Bar: Flankers in Railways Indigo + One Hero Saffron CTA ("BOARD EXPRESS >>")
+            mgr.titleCharsButton = CreateButton(pt, "CharactersBtn", "NETA ROSTER", Palette.RailIndigo, Palette.UIPanelCream, 23, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-334f, 56f), new Vector2(252f, 74f), out _, Palette.MarigoldGold);
+            mgr.titlePlayButton = CreateButton(pt, "PlayBtn", "BOARD EXPRESS >>", Palette.SaffronAccent, Palette.UIPanelCream, 29, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(364f, 86f), out _, Palette.CoinGold);
+            mgr.titleSettingsButton = CreateButton(pt, "SettingsBtn", "SETTINGS", Palette.RailIndigo, Palette.UIPanelCream, 23, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(334f, 56f), new Vector2(252f, 74f), out _, Palette.MarigoldGold);
 
-            // Bottom Action Bar: Play + Characters + Settings
-            mgr.titleCharsButton = CreateButton(pt, "CharactersBtn", "NETA ROSTER", Palette.RailwayBlue, Palette.UIPanelCream, 24, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-340f, 52f), new Vector2(260f, 78f), out _);
-            mgr.titlePlayButton = CreateButton(pt, "PlayBtn", "BOARD EXPRESS >>", Palette.SaffronAccent, Palette.UIPanelCream, 30, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(360f, 92f), out _);
-            mgr.titleSettingsButton = CreateButton(pt, "SettingsBtn", "SETTINGS", Palette.UIPanelCream, Palette.UIInkDark, 24, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(340f, 52f), new Vector2(260f, 78f), out _);
+            // Dark rounded scrim pill behind bottom prompt copy anchored cleanly at very bottom strip
+            var promptScrim = CreateComicBox(pt, "PromptHolder", new Color(Palette.RailIndigo.r, Palette.RailIndigo.g, Palette.RailIndigo.b, 0.90f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(540f, 34f), raycast: false, borderColor: Palette.MarigoldGold);
+            mgr.titlePromptText = CreateTmp(promptScrim.transform, "PromptTxt", "PRESS ENTER OR TAP \"BOARD EXPRESS\"", 17, Palette.UIPanelCream, FontStyles.Bold, TextAlignmentOptions.Center);
+            Stretch(mgr.titlePromptText.rectTransform, 10, 2, 10, 2);
         }
 
         private static void BuildHudPanel(Transform root, GameUIManager mgr)
@@ -492,7 +489,7 @@ namespace SansadSurfers.EditorTools
             return go;
         }
 
-        private static GameObject CreateComicBox(Transform parent, string name, Color fill, Vector2 minA, Vector2 maxA, Vector2 piv, Vector2 pos, Vector2 size, bool raycast)
+        private static GameObject CreateComicBox(Transform parent, string name, Color fill, Vector2 minA, Vector2 maxA, Vector2 piv, Vector2 pos, Vector2 size, bool raycast, Color? borderColor = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -508,14 +505,14 @@ namespace SansadSurfers.EditorTools
             var bImg = borderGo.AddComponent<UnityEngine.UI.Image>();
             bImg.sprite = _borderSprite;
             bImg.type = UnityEngine.UI.Image.Type.Sliced;
-            bImg.color = Palette.UIInkDark;
+            bImg.color = borderColor ?? Palette.UIInkDark;
             bImg.raycastTarget = false;
             Stretch(bImg.rectTransform, 0, 0, 0, 0);
 
             return go;
         }
 
-        private static UnityEngine.UI.Button CreateButton(Transform parent, string name, string label, Color bgCol, Color txtCol, float fontSize, Vector2 minA, Vector2 maxA, Vector2 piv, Vector2 pos, Vector2 size, out TextMeshProUGUI labelComp)
+        private static UnityEngine.UI.Button CreateButton(Transform parent, string name, string label, Color bgCol, Color txtCol, float fontSize, Vector2 minA, Vector2 maxA, Vector2 piv, Vector2 pos, Vector2 size, out TextMeshProUGUI labelComp, Color? borderColor = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -531,7 +528,7 @@ namespace SansadSurfers.EditorTools
             var bImg = borderGo.AddComponent<UnityEngine.UI.Image>();
             bImg.sprite = _borderSprite;
             bImg.type = UnityEngine.UI.Image.Type.Sliced;
-            bImg.color = Palette.UIInkDark;
+            bImg.color = borderColor ?? Palette.UIInkDark;
             bImg.raycastTarget = false;
             Stretch(bImg.rectTransform, 0, 0, 0, 0);
 

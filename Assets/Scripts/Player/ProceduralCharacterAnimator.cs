@@ -45,6 +45,7 @@ namespace SansadSurfers.Player
         private Transform _legR;
         private Transform _chaiTray;
         private Transform[] _mufflerSegments;
+        private bool _isGuard;
 
         private RunnerAnimPose _pose = RunnerAnimPose.MenuIdle;
         public RunnerAnimPose CurrentPose => _pose;
@@ -84,11 +85,10 @@ namespace SansadSurfers.Player
             _handR = FindRecursive(_root, "HandJoint_R");
             _kneeL = FindRecursive(_root, "LowerLegJoint_L");
             _kneeR = FindRecursive(_root, "LowerLegJoint_R");
-            if (_armL != null) _armL.localPosition += Vector3.left * 0.035f;
-            if (_armR != null) _armR.localPosition += Vector3.right * 0.035f;
             _legL = FindRecursive(_root, "Leg_L");
             _legR = FindRecursive(_root, "Leg_R");
             _chaiTray = FindRecursive(_root, "ChaiTray");
+            _isGuard = GetComponentInParent<GuardChaser>() != null || gameObject.name.Contains("Guard");
 
             _mufflerSegments = new Transform[3];
             for (int i = 0; i < 3; i++)
@@ -300,15 +300,32 @@ namespace SansadSurfers.Player
 
             if (_pelvis != null)
             {
-                _pelvis.localPosition = _pelvisRestPos + new Vector3(0f, breathe * 0.025f, 0f);
-                _pelvis.localRotation = Quaternion.Euler(0f, Mathf.Sin(_phase * 0.5f) * 6f, 0f);
+                _pelvis.localPosition = _pelvisRestPos + new Vector3(0f, breathe * 0.012f, 0f);
+                _pelvis.localRotation = Quaternion.Euler(0f, Mathf.Sin(_phase * 0.45f) * 4f, 0f);
             }
             if (_torso != null)
-                _torso.localRotation = Quaternion.Euler(breathe * 2.5f, 0f, Mathf.Sin(_phase * 0.5f) * 3f);
+                _torso.localRotation = Quaternion.Euler(breathe * 2.0f, 0f, Mathf.Sin(_phase * 0.45f) * 2.2f);
             if (_head != null)
-                _head.localRotation = Quaternion.Euler(Mathf.Sin(_phase * 0.7f) * 4f, Mathf.Sin(_phase * 0.45f) * 14f, 0f);
-            PoseArm(_armR, _elbowR, _handR, -25f, 125f + wave * 12f, dt);
-            PoseArm(_armL, _elbowL, _handL, 8f, -18f - breathe * 3f, dt);
+                _head.localRotation = Quaternion.Euler(Mathf.Sin(_phase * 0.7f) * 3.5f, Mathf.Sin(_phase * 0.45f) * (_isGuard ? 18f : 11f), 0f);
+
+            if (_isGuard)
+            {
+                // Relaxed suspicious platform lookout stance with lathi held low (never waving behind hero's head)
+                PoseArm(_armL, _elbowL, _handL, 8f, -18f, dt);
+                PoseArm(_armR, _elbowR, _handR, -20f, 20f, dt);
+            }
+            else if (_chaiTray != null)
+            {
+                // Chai Bhaiya holds aluminum chai carrier comfortably forward-right with natural idle sway
+                PoseArm(_armR, _elbowR, _handR, -32f + wave * 3f, 22f, dt);
+                PoseArm(_armL, _elbowL, _handL, 8f, -18f - breathe * 2f, dt);
+            }
+            else
+            {
+                PoseArm(_armR, _elbowR, _handR, -18f + wave * 7f, 28f + wave * 4f, dt);
+                PoseArm(_armL, _elbowL, _handL, 8f, -18f - breathe * 2f, dt);
+            }
+
             if (_legL != null) _legL.localRotation = Quaternion.identity;
             if (_legR != null) _legR.localRotation = Quaternion.identity;
             PoseKnees(0f, 0f, dt);
@@ -456,7 +473,9 @@ namespace SansadSurfers.Player
             }
             if (_chaiTray != null)
             {
-                _chaiTray.localRotation = Quaternion.Euler(12f + Mathf.Sin(_phase) * 4f, 0f, Mathf.Cos(_phase) * 5f);
+                Quaternion armInv = _chaiTray.parent != null ? Quaternion.Inverse(_chaiTray.parent.localRotation) : Quaternion.identity;
+                Quaternion sway = Quaternion.Euler(Mathf.Sin(_phase) * 3.5f, 0f, Mathf.Cos(_phase) * 4f);
+                _chaiTray.localRotation = armInv * sway;
             }
         }
     }

@@ -64,7 +64,7 @@ Material:
     - _BaseColor: {r: 0.9607843, g: 0.6509804, b: 0.13725491, a: 1}
     - _EmissionColor: {r: 0.115294114, g: 0.07811765, b: 0.016470589, a: 0.12}
     - _OutlineColor: {r: 0.1764706, g: 0.19215687, b: 0.32941177, a: 1}
-    - _RimColor: {r: 1, g: 0.9411765, b: 0.83137256, a: 1}
+    - _RimColor: {r: 1, g: 0.84313726, b: 0.6039216, a: 1}
     - _ShadowTint: {r: 0.41960785, g: 0.44705883, b: 0.61960787, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

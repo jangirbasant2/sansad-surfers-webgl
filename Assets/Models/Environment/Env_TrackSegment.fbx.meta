@@ -12,8 +12,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_BallastOily
+    second: {fileID: 2100000, guid: 95d936e58924d5c45b3a1eb4d66d111a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_Galvanized
+    second: {fileID: 2100000, guid: cfb70f8ae9f3198488e50422861ed29d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_InkDark
+    second: {fileID: 2100000, guid: 327a351babd9751449f8e16b399c922b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_Sleeper
     second: {fileID: 2100000, guid: f483acdb6fc800649bb135056aa251b3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_SteelGrey
+    second: {fileID: 2100000, guid: 6861fde1165215d488776272e8acf471, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -46,7 +66,7 @@ ModelImporter:
     extraExposedTransformPaths: []
     extraUserProperties: []
     clipAnimations: []
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages: []
     globalScale: 1

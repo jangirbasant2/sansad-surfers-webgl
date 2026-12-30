@@ -10,7 +10,7 @@ namespace SansadSurfers.EditorTools
         private const string Folder = "Assets/Generated/Characters";
         private static readonly string[] Characters =
         {
-            "Char_MitraRunner", "Char_PadyatraPal", "Char_MegaSeth", "Char_MufflerUncle", "Char_ChaiBhaiya"
+            "Char_MitraRunner", "Char_PadyatraPal", "Char_MegaSeth", "Char_MufflerUncle", "Char_ChaiBhaiya", "Char_GuardWhistle"
         };
 
         [MenuItem("Tools/Sansad Surfers/Build Humanoid Rigs")]
@@ -60,8 +60,8 @@ namespace SansadSurfers.EditorTools
             try
             {
                 if (Find(root.transform, "ChestJoint") != null) return;
-                var model = Find(root.transform, "Root");
-                if (PrefabUtility.IsPartOfPrefabInstance(model.gameObject))
+                var model = Find(root.transform, "Root") ?? root.transform;
+                if (model != root.transform && PrefabUtility.IsPartOfPrefabInstance(model.gameObject))
                     PrefabUtility.UnpackPrefabInstance(model.gameObject, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 var hips = Find(root.transform, "Pelvis");
                 var spine = Find(root.transform, "Torso");
@@ -94,10 +94,12 @@ namespace SansadSurfers.EditorTools
                     Vector3 handCenter = hand.TransformPoint(hand.GetComponent<MeshFilter>().sharedMesh.bounds.center);
                     var shoulder = Joint("Clavicle" + suffix, chest, Vector3.Lerp(chest.position, arm.position, 0.65f));
                     arm.SetParent(shoulder, true);
-                    arm.position += Vector3.right * (left ? -0.045f : 0.045f);
-                    handCenter += Vector3.right * (left ? -0.045f : 0.045f);
                     var elbow = Joint("LowerArmJoint" + suffix, arm, Vector3.Lerp(arm.position, handCenter, 0.50f));
                     var wrist = Joint("HandJoint" + suffix, elbow, Vector3.Lerp(arm.position, handCenter, 0.88f));
+                    var cuffRoll = Find(arm, "CuffRoll" + suffix);
+                    if (cuffRoll != null) cuffRoll.SetParent(elbow, true);
+                    var forearmSkin = Find(arm, "ForearmSkin" + suffix);
+                    if (forearmSkin != null) forearmSkin.SetParent(elbow, true);
                     hand.SetParent(wrist, true);
                     var lowerLeg = Joint("LowerLegJoint" + suffix, leg, leg.position + Vector3.down * 0.19f);
                     var foot = Joint("FootJoint" + suffix, lowerLeg, leg.position + Vector3.down * 0.36f);
@@ -170,7 +172,7 @@ namespace SansadSurfers.EditorTools
             for (int i = 0; i < vertices.Length; i++)
             {
                 float along = Vector3.Dot(sleeve.TransformPoint(vertices[i]) - arm.position, axis) / Mathf.Max(0.01f, length);
-                float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1.55f, along));
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.38f, along));
                 weights[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1f - w, boneIndex1 = 1, weight1 = w };
             }
             mesh.boneWeights = weights;

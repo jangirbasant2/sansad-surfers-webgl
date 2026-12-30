@@ -1,8 +1,8 @@
 {
-  "frames": 28,
-  "average_fps": 2.71,
-  "minimum_instantaneous_fps": 2.4,
-  "p95_frame_ms": 383.3,
+  "frames": 22,
+  "average_fps": 2.16,
+  "minimum_instantaneous_fps": 1.94,
+  "p95_frame_ms": 483.4,
   "errors": [],
   "telemetry": {
     "state": 1,
@@ -35,16 +35,16 @@
         1
       ],
       [
+        "guide",
+        0
+      ],
+      [
         "hintDismiss",
         1
       ],
       [
         "jump",
         1
-      ],
-      [
-        "guide",
-        0
       ],
       [
         "hintDismiss",

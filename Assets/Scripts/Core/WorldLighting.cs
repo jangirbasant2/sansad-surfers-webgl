@@ -8,16 +8,16 @@ namespace SansadSurfers.Core
         public static void Apply()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Palette.Hex("#8EB8E5");
-            RenderSettings.ambientEquatorColor = Palette.Hex("#D9C1A4");
-            RenderSettings.ambientGroundColor = Palette.Hex("#79665A");
+            RenderSettings.ambientSkyColor = Palette.AmbientSky;
+            RenderSettings.ambientEquatorColor = Palette.AmbientEquator;
+            RenderSettings.ambientGroundColor = Palette.AmbientGround;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-            RenderSettings.reflectionIntensity = 0.85f;
+            RenderSettings.reflectionIntensity = 0.92f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Palette.Hex("#F5D8AE");
-            RenderSettings.fogStartDistance = 54f;
-            RenderSettings.fogEndDistance = 178f;
+            RenderSettings.fogColor = Palette.FogWarm;
+            RenderSettings.fogStartDistance = 64f;
+            RenderSettings.fogEndDistance = 195f;
 
             var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
             bool sunFound = false;
@@ -27,13 +27,13 @@ namespace SansadSurfers.Core
                 if (light.type == LightType.Directional && !sunFound)
                 {
                     sunFound = true;
-                    light.transform.rotation = Quaternion.Euler(34f, -34f, 0f);
-                    light.color = Palette.Hex("#FFE0B2");
-                    light.intensity = 1.32f;
+                    light.transform.rotation = Quaternion.Euler(29f, -38f, 0f);
+                    light.color = Palette.SunWarmLight;
+                    light.intensity = 1.48f;
                     light.shadows = LightShadows.Soft;
-                    light.shadowStrength = 0.68f;
-                    light.shadowBias = 0.04f;
-                    light.shadowNormalBias = 0.25f;
+                    light.shadowStrength = 0.78f;
+                    light.shadowBias = 0.03f;
+                    light.shadowNormalBias = 0.22f;
                     RenderSettings.sun = light;
                 }
                 else
@@ -45,10 +45,10 @@ namespace SansadSurfers.Core
             var sky = RenderSettings.skybox;
             if (sky != null && sky.HasProperty("_HorizonColor"))
             {
-                sky.SetColor("_HorizonColor", RenderSettings.fogColor);
-                sky.SetColor("_MidColor", Palette.Hex("#93BEEB"));
-                sky.SetColor("_ZenithColor", Palette.Hex("#4A85CC"));
-                sky.SetColor("_SunColor", Palette.Hex("#FFE0B2"));
+                sky.SetColor("_HorizonColor", Palette.SkyHorizon);
+                sky.SetColor("_MidColor", Palette.SkyMid);
+                sky.SetColor("_ZenithColor", Palette.SkyZenith);
+                sky.SetColor("_SunColor", Palette.SunWarmLight);
             }
         }
     }
