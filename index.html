@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en-us">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Sansad Surfers â€” Rail Se Sansad</title>
+  <title>Sansad Surfers &mdash; Rail Se Sansad</title>
   <link rel="stylesheet" href="TemplateData/style.css">
 </head>
 <body>
@@ -12,9 +12,9 @@
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="sansad-loading">
       <div class="ticket-card">
-        <div class="badge">INDIAN RAIL PARODY EXPRESS â€¢ PLATFORM NO. 1</div>
+        <div class="badge">INDIAN RAIL PARODY EXPRESS &bull; PLATFORM NO. 1</div>
         <h1>SANSAD SURFERS</h1>
-        <p class="subtitle">Rail Se Sansad â€¢ Endless Parody Runner</p>
+        <p class="subtitle">Rail Se Sansad &bull; Endless Parody Runner</p>
         <div class="rail-track-bar" aria-hidden="true">
           <div id="sansad-progress-fill" class="rail-progress-fill"></div>
           <div class="sleepers"></div>
@@ -23,10 +23,10 @@
           <span id="sansad-tip" aria-live="polite">Preparing Sansad Junction</span>
           <span id="sansad-pct"></span>
         </div>
-        <button id="board-train" type="button" disabled>Board Train</button>
+        <button id="board-train" type="button" disabled>Board Express</button>
         <div class="controls-mini">
-          <span><b>Desktop</b> Arrows / WASD to move Â· Space for shield Â· P to pause</span>
-          <span><b>Mobile</b> Swipe to move, jump or slide Â· Double tap for shield</span>
+          <span><b>Desktop</b> Arrows / WASD to move &middot; Space for shield &middot; P to pause</span>
+          <span><b>Mobile</b> Swipe to move, jump or slide &middot; Double tap for shield</span>
         </div>
         <div class="disclaimer-mini">
           100% Fictional Political Satire &amp; Parody
@@ -70,7 +70,7 @@
 
     const boardButton = document.querySelector("#board-train");
     const buildUrl = "Build";
-    const version = encodeURIComponent("1.0.0+8fb58c8.20261230165523");
+    const version = encodeURIComponent("1.0.0+2e636ce.20261230235546");
     const assetUrl = name => buildUrl + "/" + name + "?v=" + version;
     const loaderUrl = assetUrl("FinalWebGL.loader.js");
     const config = {
@@ -82,7 +82,7 @@
       streamingAssetsUrl: "StreamingAssets",
       companyName: "SansadParodyWorks",
       productName: "Sansad Surfers",
-      productVersion: "1.0.0+8fb58c8.20261230165523",
+      productVersion: "1.0.0+8fb58c8.20261230181422",
       showBanner: unityShowBanner,
     };
 
