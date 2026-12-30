@@ -8,16 +8,19 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mat_SkinWarm
-  m_Shader: {fileID: 4800000, guid: 13ee8d21e58c1dd42a6f8515d34f75d5, type: 3}
+  m_Shader: {fileID: 4800000, guid: 40b50af6d3e774842bba61a0d040d597, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _USENORMALMAP_ON
+  - _USEORM_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
+  stringTagMap:
+    RenderType: Opaque
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -27,13 +30,36 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: fdd093ec0c9e1384289149505a052b96, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: fea6a4342e7b66d4f969a3d6bd5c3c4a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 0.16
+    - _Cull: 2
+    - _Cutoff: 0.42
+    - _Metallic: 0
+    - _OcclusionStrength: 0.65
     - _OutlineWidth: 0.005
-    - _RimPower: 3.4
-    - _RimStrength: 0.28
+    - _RimPower: 4
+    - _RimStrength: 0.14
+    - _Smoothness: 0.34
     - _ToonSmooth: 0.035
     - _ToonThreshold: 0.06
+    - _TriplanarScale: 0.35
+    - _UseBoxProjection: 0
+    - _UseNormalMap: 1
+    - _UseORM: 1
     m_Colors:
     - _BaseColor: {r: 0.85882354, g: 0.61960787, b: 0.4392157, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

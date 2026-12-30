@@ -64,5 +64,64 @@ namespace SansadSurfers.Tests.EditMode
             Assert.AreNotEqual(Palette.SaffronAccent, Palette.RailwayBlue);
             Assert.AreNotEqual(Palette.UIPanelDark, Palette.UIPanelCream);
         }
+
+        [Test]
+        public void MaterialsAndPrefabs_HaveValidShadersAndBaseMaps()
+        {
+#if UNITY_EDITOR
+            var pbrShader = UnityEngine.Shader.Find("SansadSurfers/PBRCurved");
+            Assert.IsNotNull(pbrShader, "SansadSurfers/PBRCurved shader missing.");
+            Assert.IsNotNull(UnityEngine.Shader.Find("SansadSurfers/SkyGradient"), "SansadSurfers/SkyGradient shader missing.");
+
+            var untexturedAllowed = new System.Collections.Generic.HashSet<string>
+            {
+                "Mat_CowPink", "Mat_EyeWhite", "Mat_GlassLens", "Mat_GlowCyan",
+                "Mat_HeadlightGlow", "Mat_ShadowBlob", "Mat_SkinDeep", "Mat_SkinFair",
+                "Mat_SkinWarm", "Mat_TailRed", "Mat_VB_Visor", "Mat_WindowDark"
+            };
+
+            var matGuids = UnityEditor.AssetDatabase.FindAssets("t:Material", new[] { "Assets/Materials" });
+            Assert.Greater(matGuids.Length, 10, "Expected PBR materials in Assets/Materials.");
+            foreach (string guid in matGuids)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                var mat = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Material>(path);
+                Assert.IsNotNull(mat, $"Failed to load material: {path}");
+                Assert.IsNotNull(mat.shader, $"Material has null shader: {path}");
+                Assert.AreNotEqual("Hidden/InternalErrorShader", mat.shader.name, $"Error shader on {path}");
+                if (mat.shader.name == "SansadSurfers/PBRCurved")
+                {
+                    if (!untexturedAllowed.Contains(mat.name))
+                        Assert.IsNotNull(mat.GetTexture("_BaseMap"), $"PBRCurved material missing _BaseMap: {path}");
+                    if (mat.GetFloat("_UseNormalMap") > 0.5f)
+                        Assert.IsNotNull(mat.GetTexture("_BumpMap"), $"PBRCurved material missing _BumpMap: {path}");
+                    if (mat.GetFloat("_UseORM") > 0.5f)
+                        Assert.IsNotNull(mat.GetTexture("_ORMMap"), $"PBRCurved material missing _ORMMap: {path}");
+                }
+            }
+
+            var prefabGuids = UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" });
+            Assert.Greater(prefabGuids.Length, 5, "Expected prefabs in Assets/Prefabs.");
+            foreach (string guid in prefabGuids)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                var go = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(path);
+                Assert.IsNotNull(go, $"Failed to load prefab: {path}");
+                foreach (var rend in go.GetComponentsInChildren<UnityEngine.Renderer>(true))
+                {
+                    foreach (var mat in rend.sharedMaterials)
+                    {
+                        if (mat == null) continue;
+                        Assert.IsNotNull(mat.shader, $"Null shader on prefab renderer {path}/{rend.name}");
+                        Assert.AreNotEqual("Hidden/InternalErrorShader", mat.shader.name, $"Error shader on prefab {path}/{rend.name}");
+                        if (mat.shader.name == "SansadSurfers/PBRCurved" && !untexturedAllowed.Contains(mat.name))
+                        {
+                            Assert.IsNotNull(mat.GetTexture("_BaseMap"), $"Missing _BaseMap on {path}/{rend.name} ({mat.name})");
+                        }
+                    }
+                }
+            }
+#endif
+        }
     }
 }

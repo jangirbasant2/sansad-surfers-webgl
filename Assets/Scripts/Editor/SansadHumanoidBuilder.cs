@@ -177,14 +177,11 @@ namespace SansadSurfers.EditorTools
             mesh.bindposes = new[] { arm.worldToLocalMatrix * sleeve.localToWorldMatrix,
                 elbow.worldToLocalMatrix * sleeve.localToWorldMatrix };
             string path = Folder + "/" + name + "Sleeve.asset";
-            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (old != null)
-            {
-                EditorUtility.CopySerialized(mesh, old);
-                Object.DestroyImmediate(mesh);
-                mesh = old;
-            }
-            else AssetDatabase.CreateAsset(mesh, path);
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null)
+                AssetDatabase.DeleteAsset(path);
+            mesh.name = name + "_Sleeve";
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
             var materials = renderer.sharedMaterials;
             Object.DestroyImmediate(renderer);
             Object.DestroyImmediate(filter);

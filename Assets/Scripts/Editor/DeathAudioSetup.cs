@@ -55,10 +55,15 @@ namespace SansadSurfers.EditorTools
             var importer = (AudioImporter)assetImporter;
             importer.forceToMono = true;
             importer.loadInBackground = false;
+            bool isLong = assetPath.EndsWith("low_trip.wav") ||
+                          assetPath.EndsWith("ko_stinger.wav") ||
+                          assetPath.EndsWith("voice_2.wav");
             var settings = importer.defaultSampleSettings;
-            settings.loadType = AudioClipLoadType.DecompressOnLoad;
+            settings.loadType = isLong ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
             settings.compressionFormat = AudioCompressionFormat.Vorbis;
-            settings.quality = 0.85f;
+            settings.quality = isLong ? 0.56f : 0.64f;
+            settings.sampleRateSetting = AudioSampleRateSetting.OverrideSampleRate;
+            settings.sampleRateOverride = 32000;
             importer.defaultSampleSettings = settings;
             importer.SetOverrideSampleSettings("WebGL", settings);
         }

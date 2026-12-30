@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 5898335979482695378}
   - component: {fileID: 3096577470115688522}
   - component: {fileID: 8404182161908773174}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Col_TrainRoof
-  m_TagString: Untagged
+  m_TagString: Train
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -65,7 +65,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 2
   headlineCause: the Classic ICF Blue Express
 --- !u!1 &1079795085531562407
@@ -77,6 +77,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 795937778668531874}
+  - component: {fileID: 1538197513418835204}
   - component: {fileID: 4599840027971668742}
   m_Layer: 0
   m_Name: Train_ICFBlue
@@ -104,6 +105,33 @@ Transform:
   - {fileID: 5898335979482695378}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &1538197513418835204
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079795085531562407}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!114 &4599840027971668742
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -115,7 +143,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 34387d2060943f149ba8989a29e8e837, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.TrainMover
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.TrainMover
   isMoving: 0
   moveSpeed: 12
   activationDistance: 120
@@ -132,9 +160,9 @@ GameObject:
   - component: {fileID: 3088640929220417337}
   - component: {fileID: 7393923882506619329}
   - component: {fileID: 8322159644825846483}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Col_TrainFront
-  m_TagString: Untagged
+  m_TagString: Train
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -186,7 +214,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 0
   headlineCause: the Classic ICF Blue Express
 --- !u!1 &3747631267378929160
@@ -200,9 +228,9 @@ GameObject:
   - component: {fileID: 2935068956870804340}
   - component: {fileID: 4881225862151994286}
   - component: {fileID: 4423029481785815322}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Col_TrainSide
-  m_TagString: Untagged
+  m_TagString: Train
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -254,7 +282,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 1
   headlineCause: the Classic ICF Blue Express
 --- !u!1001 &4945201245287592426

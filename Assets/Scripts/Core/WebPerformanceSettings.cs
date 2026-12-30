@@ -20,6 +20,10 @@ namespace SansadSurfers.Core
                 QualitySettings.SetQualityLevel(i, true);
                 break;
             }
+            if (high)
+                Shader.DisableKeyword("SANSAD_LOW_QUALITY");
+            else
+                Shader.EnableKeyword("SANSAD_LOW_QUALITY");
 #if UNITY_WEBGL && !UNITY_EDITOR
             SansadSetPixelRatio(high ? 1 : 0);
 #endif

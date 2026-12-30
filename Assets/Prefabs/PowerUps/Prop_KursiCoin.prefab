@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 6948532277962153561}
   - component: {fileID: 8917761619464662486}
   - component: {fileID: 6780315546198863708}
-  m_Layer: 0
+  m_Layer: 12
   m_Name: Prop_KursiCoin
-  m_TagString: Untagged
+  m_TagString: Coin
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -53,7 +53,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.55
+  m_Radius: 1.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &6780315546198863708
 MonoBehaviour:
@@ -66,13 +66,14 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 56482c37827394e4f8c38827cdb23959, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.CollectibleItem
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.CollectibleItem
   isCoin: 1
   powerUpType: 0
   spinSpeed: 160
   bobAmplitude: 0.14
-  magnetPullRadius: 15
-  magnetPullSpeed: 32
+  magnetPullRadius: 18
+  magnetPullSpeed: 34
+  microMagnetRadius: 1.65
 --- !u!1001 &623577334002911407
 PrefabInstance:
   m_ObjectHideFlags: 0

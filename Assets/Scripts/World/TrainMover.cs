@@ -54,10 +54,15 @@ namespace SansadSurfers.World
                 _warningMesh.SetVertices(vertices);
                 _warningMesh.SetTriangles(triangles, 0);
                 _warningMesh.RecalculateNormals();
-                _warningMaterial = new Material(Shader.Find("SansadSurfers/ToonCurved"));
+                Shader warnShader = Shader.Find("SansadSurfers/PBRCurved");
+                if (warnShader == null) warnShader = Shader.Find("SansadSurfers/ToonCurved");
+                if (warnShader == null) warnShader = Shader.Find("Universal Render Pipeline/Unlit");
+                if (warnShader == null) warnShader = Shader.Find("Sprites/Default");
+                _warningMaterial = new Material(warnShader);
                 _warningMaterial.SetColor("_BaseColor", Palette.StationYellow);
                 _warningMaterial.SetColor("_EmissionColor", Palette.MarigoldGold * 0.3f);
-                _warningMaterial.SetFloat("_OutlineWidth", 0f);
+                _warningMaterial.SetFloat("_Smoothness", 0.25f);
+                _warningMaterial.SetFloat("_RimStrength", 0f);
             }
             _warning = new GameObject("Oncoming train arrows");
             _warning.transform.SetParent(transform, false);

@@ -128,11 +128,13 @@ namespace SansadSurfers.UI
         private TextMeshProUGUI _shakeLabel;
         private TextMeshProUGUI _comedyLabel;
         private TextMeshProUGUI _guideLabel;
+        private CanvasGroup _creditsPanel;
         private OpeningControlsGuide _openingGuide;
         public OpeningControlsGuide OpeningGuide => _openingGuide;
         private TextMeshProUGUI _countdownText;
         private TextMeshProUGUI _bannerText;
         private Coroutine _bannerRoutine;
+        private Coroutine _transitionRoutine;
         private int _lastCountdown;
 
         private const string SatireTitleEn = "PUBLIC SATIRE & PARODY NOTICE";
@@ -163,6 +165,7 @@ namespace SansadSurfers.UI
             IsolateHudText(hudBestText);
             IsolateHudText(hudCoinsText);
             WireButtonListeners();
+            CreateCreditsModal();
 
             if (GameManager.Instance != null)
             {
@@ -557,7 +560,7 @@ namespace SansadSurfers.UI
                     UnlockAudioAndClick();
                     gm.StartNewRun();
                 }
-                else if (gm.State == GameState.Ended && !gm.IsDeathAnimating)
+                else if (gm.State == GameState.Ended)
                 {
                     UnlockAudioAndClick();
                     gm.StartNewRun();
@@ -569,7 +572,8 @@ namespace SansadSurfers.UI
         private void HandleGameStateChanged(GameState state)
         {
             if (state != GameState.Playing) _openingGuide?.Hide();
-            StartCoroutine(TransitionStateRoutine(state));
+            if (_transitionRoutine != null) StopCoroutine(_transitionRoutine);
+            _transitionRoutine = StartCoroutine(TransitionStateRoutine(state));
         }
 
         private IEnumerator TransitionStateRoutine(GameState state)
@@ -608,6 +612,7 @@ namespace SansadSurfers.UI
             SetGroupVisible(gameOverPanel, state == GameState.Ended, instant: true);
             SetGroupVisible(charactersPanel, false, instant: true);
             SetGroupVisible(settingsPanel, false, instant: true);
+            SetGroupVisible(_creditsPanel, false, instant: true);
 
             if (state == GameState.Playing)
             {
@@ -814,6 +819,7 @@ namespace SansadSurfers.UI
             SetGroupVisible(charactersPanel, false);
             SetGroupVisible(settingsPanel, false);
             SetGroupVisible(satirePanel, false);
+            SetGroupVisible(_creditsPanel, false);
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.SpawnSelectedCharacter((CharacterId)SaveData.Current.selectedCharacter);
@@ -928,6 +934,176 @@ namespace SansadSurfers.UI
         private static bool IsGroupOpen(CanvasGroup cg)
         {
             return cg != null && cg.gameObject.activeSelf && cg.alpha > 0.1f;
+        }
+
+        private void CreateCreditsModal()
+        {
+            if (settingsPanel == null || settingsBackButton == null || settingsLangToggleButton == null) return;
+
+            var backRt = settingsBackButton.GetComponent<RectTransform>();
+            var card = backRt.parent as RectTransform;
+            if (card == null) return;
+
+            float cardW = card.sizeDelta.x > 120f ? card.sizeDelta.x : 680f;
+            float btnW = Mathf.Clamp((cardW - 84f) * 0.46f, 180f, 256f);
+            float rowY = backRt.anchoredPosition.y;
+
+            backRt.sizeDelta = new Vector2(btnW, backRt.sizeDelta.y);
+            backRt.anchoredPosition = new Vector2(-btnW * 0.54f, rowY);
+
+            var creditsBtn = Instantiate(settingsLangToggleButton, card);
+            creditsBtn.name = "CreditsButton";
+            var credRt = creditsBtn.GetComponent<RectTransform>();
+            credRt.anchorMin = backRt.anchorMin;
+            credRt.anchorMax = backRt.anchorMax;
+            credRt.pivot = backRt.pivot;
+            credRt.sizeDelta = new Vector2(btnW, backRt.sizeDelta.y);
+            credRt.anchoredPosition = new Vector2(btnW * 0.54f, rowY);
+
+            var credImg = creditsBtn.GetComponent<UnityEngine.UI.Image>();
+            if (credImg != null) credImg.color = Palette.RailwayBlue;
+
+            var credLabel = creditsBtn.GetComponentInChildren<TextMeshProUGUI>(true);
+            TMP_FontAsset fontAsset = credLabel != null ? credLabel.font : (settingsLangLabel != null ? settingsLangLabel.font : null);
+            if (credLabel != null)
+            {
+                credLabel.text = "CREDITS";
+                credLabel.color = Palette.UIPanelCream;
+                credLabel.fontSize = Mathf.Min(credLabel.fontSize > 0f ? credLabel.fontSize : 20f, 20f);
+            }
+
+            // Build full-screen modal inside canvas root
+            Transform canvasRoot = settingsPanel.transform.parent;
+            if (canvasRoot == null) return;
+
+            var panelGo = new GameObject("CreditsPanel", typeof(RectTransform), typeof(CanvasGroup));
+            panelGo.transform.SetParent(canvasRoot, false);
+            var panelRt = panelGo.GetComponent<RectTransform>();
+            panelRt.anchorMin = Vector2.zero;
+            panelRt.anchorMax = Vector2.one;
+            panelRt.offsetMin = Vector2.zero;
+            panelRt.offsetMax = Vector2.zero;
+            _creditsPanel = panelGo.GetComponent<CanvasGroup>();
+
+            var scrimGo = new GameObject("Scrim", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            scrimGo.transform.SetParent(panelGo.transform, false);
+            var scrimRt = scrimGo.GetComponent<RectTransform>();
+            scrimRt.anchorMin = Vector2.zero;
+            scrimRt.anchorMax = Vector2.one;
+            scrimRt.offsetMin = Vector2.zero;
+            scrimRt.offsetMax = Vector2.zero;
+            var scrimImg = scrimGo.GetComponent<UnityEngine.UI.Image>();
+            scrimImg.color = new Color(0.05f, 0.06f, 0.09f, 0.84f);
+            scrimImg.raycastTarget = true;
+
+            var modalGo = new GameObject("CreditsCard", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            modalGo.transform.SetParent(panelGo.transform, false);
+            var modalRt = modalGo.GetComponent<RectTransform>();
+            modalRt.anchorMin = new Vector2(0.5f, 0.5f);
+            modalRt.anchorMax = new Vector2(0.5f, 0.5f);
+            modalRt.pivot = new Vector2(0.5f, 0.5f);
+            modalRt.sizeDelta = new Vector2(760f, 580f);
+            var modalImg = modalGo.GetComponent<UnityEngine.UI.Image>();
+            var cardImg = card.GetComponent<UnityEngine.UI.Image>();
+            if (cardImg != null)
+            {
+                modalImg.sprite = cardImg.sprite;
+                modalImg.type = cardImg.type;
+                modalImg.pixelsPerUnitMultiplier = cardImg.pixelsPerUnitMultiplier;
+            }
+            modalImg.color = Palette.UIPanelCream;
+            modalImg.raycastTarget = true;
+
+            var headerGo = new GameObject("Header", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            headerGo.transform.SetParent(modalGo.transform, false);
+            var headerRt = headerGo.GetComponent<RectTransform>();
+            headerRt.anchorMin = new Vector2(0.5f, 1f);
+            headerRt.anchorMax = new Vector2(0.5f, 1f);
+            headerRt.pivot = new Vector2(0.5f, 1f);
+            headerRt.anchoredPosition = new Vector2(0f, -24f);
+            headerRt.sizeDelta = new Vector2(700f, 60f);
+            var headerImg = headerGo.GetComponent<UnityEngine.UI.Image>();
+            if (cardImg != null)
+            {
+                headerImg.sprite = cardImg.sprite;
+                headerImg.type = cardImg.type;
+            }
+            headerImg.color = Palette.RailwayBlue;
+            headerImg.raycastTarget = false;
+
+            var hdrTxtGo = new GameObject("HeaderTxt", typeof(RectTransform), typeof(TextMeshProUGUI));
+            hdrTxtGo.transform.SetParent(headerGo.transform, false);
+            var hdrTxtRt = hdrTxtGo.GetComponent<RectTransform>();
+            hdrTxtRt.anchorMin = Vector2.zero;
+            hdrTxtRt.anchorMax = Vector2.one;
+            hdrTxtRt.offsetMin = new Vector2(12f, 4f);
+            hdrTxtRt.offsetMax = new Vector2(-12f, -4f);
+            var hdrTmp = hdrTxtGo.GetComponent<TextMeshProUGUI>();
+            if (fontAsset != null) hdrTmp.font = fontAsset;
+            hdrTmp.text = "ASSET CREDITS & OPEN LICENSES";
+            hdrTmp.fontSize = 26f;
+            hdrTmp.fontStyle = FontStyles.Bold;
+            hdrTmp.color = Palette.UIPanelCream;
+            hdrTmp.alignment = TextAlignmentOptions.Center;
+            hdrTmp.raycastTarget = false;
+
+            var bodyGo = new GameObject("CreditsBody", typeof(RectTransform), typeof(TextMeshProUGUI));
+            bodyGo.transform.SetParent(modalGo.transform, false);
+            var bodyRt = bodyGo.GetComponent<RectTransform>();
+            bodyRt.anchorMin = new Vector2(0.5f, 1f);
+            bodyRt.anchorMax = new Vector2(0.5f, 1f);
+            bodyRt.pivot = new Vector2(0.5f, 1f);
+            bodyRt.anchoredPosition = new Vector2(0f, -104f);
+            bodyRt.sizeDelta = new Vector2(688f, 368f);
+            var bodyTmp = bodyGo.GetComponent<TextMeshProUGUI>();
+            if (fontAsset != null) bodyTmp.font = fontAsset;
+            bodyTmp.fontSize = 19f;
+            bodyTmp.color = Palette.UIInkDark;
+            bodyTmp.alignment = TextAlignmentOptions.TopLeft;
+            bodyTmp.textWrappingMode = TextWrappingModes.Normal;
+            bodyTmp.raycastTarget = false;
+            bodyTmp.text =
+                "<b>3D PBR Textures & Sky (CC0 Public Domain)</b>\n" +
+                "• Poly Haven (polyhaven.com) — Granite ballast, concrete tiles, plaster walls, painted sheet metal, sandstone, foliage, fabrics & golden-hour skybox\n" +
+                "• ambientCG (ambientcg.com) — Asphalt road, rail wood & metal maps\n\n" +
+                "<b>Real Audio Recordings (CC0 / PD / CC-BY)</b>\n" +
+                "• BGM: 'india-rythm' by SouljahdeShiva (OpenGameArt, CC BY 3.0)\n" +
+                "• Locomotives, Track Clack, Station, Whistle, Chimes, Crashes & Crowd Reactions: Wikimedia Commons & OpenGameArt contributors (CC0, PD, CC BY 3.0 / 4.0)\n\n" +
+                "<b>Custom Drop-In Override Folder</b>\n" +
+                "• Local clip overrides supported in Assets/Audio/CustomDeathMemes/\n" +
+                "• Full URL & license ledger: Docs/ASSET_CREDITS.md & Docs/AUDIO_AUDIT.md";
+
+            var closeBtn = Instantiate(settingsBackButton, modalGo.transform);
+            closeBtn.name = "CreditsCloseButton";
+            var closeRt = closeBtn.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(0.5f, 0f);
+            closeRt.anchorMax = new Vector2(0.5f, 0f);
+            closeRt.pivot = new Vector2(0.5f, 0f);
+            closeRt.anchoredPosition = new Vector2(0f, 26f);
+            closeRt.sizeDelta = new Vector2(260f, 56f);
+            var closeImg = closeBtn.GetComponent<UnityEngine.UI.Image>();
+            if (closeImg != null) closeImg.color = Palette.SaffronAccent;
+            var closeLbl = closeBtn.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (closeLbl != null)
+            {
+                closeLbl.text = "CLOSE";
+                closeLbl.color = Palette.UIPanelCream;
+            }
+            closeBtn.onClick.RemoveAllListeners();
+            BindBtn(closeBtn, () =>
+            {
+                PlayClick();
+                SetGroupVisible(_creditsPanel, false);
+            });
+
+            creditsBtn.onClick.RemoveAllListeners();
+            BindBtn(creditsBtn, () =>
+            {
+                PlayClick();
+                SetGroupVisible(_creditsPanel, true);
+            });
+
+            SetGroupVisible(_creditsPanel, false, instant: true);
         }
 
         private static void SetGroupVisible(CanvasGroup cg, bool visible, bool instant = false)

@@ -8,35 +8,61 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mat_Marigold
-  m_Shader: {fileID: 4800000, guid: 13ee8d21e58c1dd42a6f8515d34f75d5, type: 3}
+  m_Shader: {fileID: 4800000, guid: 40b50af6d3e774842bba61a0d040d597, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _USENORMALMAP_ON
+  - _USEORM_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
+  stringTagMap:
+    RenderType: Opaque
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: aefe4d906f61aab41bd31ca5bb7c2485, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 828c5b6372d7b6641985113d0bf3a365, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
         m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: 4f8ffe65bdcd2d442a32e98238aa6396, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 0.55
+    - _Cull: 2
+    - _Cutoff: 0.42
+    - _Metallic: 0
+    - _OcclusionStrength: 0.8
     - _OutlineWidth: 0.004
-    - _RimPower: 3.4
-    - _RimStrength: 0.35
+    - _RimPower: 4
+    - _RimStrength: 0.14
+    - _Smoothness: 0.36
     - _ToonSmooth: 0.035
     - _ToonThreshold: 0.06
+    - _TriplanarScale: 0.35
+    - _UseBoxProjection: 0
+    - _UseNormalMap: 1
+    - _UseORM: 1
     m_Colors:
     - _BaseColor: {r: 0.9607843, g: 0.6509804, b: 0.13725491, a: 1}
-    - _EmissionColor: {r: 0.17294118, g: 0.11717648, b: 0.024705885, a: 0.18}
+    - _EmissionColor: {r: 0.115294114, g: 0.07811765, b: 0.016470589, a: 0.12}
     - _OutlineColor: {r: 0.1764706, g: 0.19215687, b: 0.32941177, a: 1}
     - _RimColor: {r: 1, g: 0.9411765, b: 0.83137256, a: 1}
     - _ShadowTint: {r: 0.41960785, g: 0.44705883, b: 0.61960787, a: 1}

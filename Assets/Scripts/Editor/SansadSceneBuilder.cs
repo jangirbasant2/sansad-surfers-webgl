@@ -92,7 +92,9 @@ namespace SansadSurfers.EditorTools
             SansadHumanoidBuilder.Build();
             SansadSceneryBuilder.Build();
             SansadTrackBatcher.Build();
-            return "SansadSceneBuilder v2 complete: Main.unity + 25 FBXs + 58 Materials + Prefabs ready.";
+            SansadUISetup.BuildUI();
+            SansadAudioSetup.ConfigureAndWireAudio();
+            return "SansadSceneBuilder v2 complete: Main.unity + UI + Audio + 25 FBXs + 58 Materials + Prefabs ready.";
         }
 
         private static void EnsureFolders()
@@ -128,9 +130,12 @@ namespace SansadSurfers.EditorTools
                 if (imp == null) continue;
 
                 bool wantBakeAxis = path.Contains("/Characters/") || path.Contains("/Trains/");
+                var wantCompress = (path.Contains("/Characters/") || path.Contains("/PowerUps/"))
+                    ? ModelImporterMeshCompression.Off
+                    : ModelImporterMeshCompression.Low;
                 bool changed = false;
                 if (imp.isReadable) { imp.isReadable = false; changed = true; }
-                if (imp.meshCompression != ModelImporterMeshCompression.Medium) { imp.meshCompression = ModelImporterMeshCompression.Medium; changed = true; }
+                if (imp.meshCompression != wantCompress) { imp.meshCompression = wantCompress; changed = true; }
                 if (imp.importCameras) { imp.importCameras = false; changed = true; }
                 if (imp.importLights) { imp.importLights = false; changed = true; }
                 if (imp.importAnimation) { imp.importAnimation = false; changed = true; }
@@ -141,110 +146,8 @@ namespace SansadSurfers.EditorTools
 
         private static Dictionary<string, Material> CreateMaterials()
         {
-            Shader toonShader = Shader.Find("SansadSurfers/ToonCurved");
-            if (toonShader == null) throw new Exception("Shader 'SansadSurfers/ToonCurved' not found.");
-
-            var defs = new Dictionary<string, MatDef>
-            {
-                // Characters
-                ["Mat_SkinWarm"] = new MatDef(Palette.SkinWarm, 0.005f, null, 0.28f),
-                ["Mat_SkinFair"] = new MatDef(Palette.SkinFair, 0.005f, null, 0.28f),
-                ["Mat_SkinDeep"] = new MatDef(Palette.SkinDeep, 0.005f, null, 0.28f),
-                ["Mat_SaffronJacket"] = new MatDef(Palette.SaffronAccent, 0.0065f, null, 0.34f),
-                ["Mat_KurtaCream"] = new MatDef(Palette.CreamBand, 0.0055f, null, 0.25f),
-                ["Mat_WhiteHair"] = new MatDef(Palette.WhiteHair, 0.0045f, null, 0.22f),
-                ["Mat_DarkHair"] = new MatDef(Palette.DarkHair, 0.0045f, null, 0.20f),
-                ["Mat_EyeWhite"] = new MatDef(Color.white, 0.0012f, null, 0.10f),
-                ["Mat_InkDark"] = new MatDef(Palette.ShadowIndigo, 0.0012f, null, 0.10f),
-                ["Mat_GlassLens"] = new MatDef(Palette.GlassLens, 0.0012f, Palette.GlassLens * 0.25f, 0.45f),
-                ["Mat_GoldTrim"] = new MatDef(Palette.MarigoldGold, 0.0035f, Palette.MarigoldGold * 0.20f, 0.38f),
-                ["Mat_CobaltBlue"] = new MatDef(Palette.RailwayBlue, 0.006f, null, 0.30f),
-                ["Mat_CoralAccent"] = new MatDef(Palette.CoralAccent, 0.0055f, null, 0.32f),
-                ["Mat_NavySuit"] = new MatDef(Palette.NavySuit, 0.006f, null, 0.28f),
-                ["Mat_TealSweater"] = new MatDef(Palette.TealSweater, 0.006f, null, 0.30f),
-                ["Mat_RedStripe"] = new MatDef(Palette.RajdhaniRed, 0.0045f, null, 0.30f),
-                ["Mat_YellowBright"] = new MatDef(Palette.StationYellow, 0.005f, null, 0.30f),
-                ["Mat_Khaki"] = new MatDef(Palette.KhakiUniform, 0.006f, null, 0.25f),
-                ["Mat_MaroonCap"] = new MatDef(Palette.MaroonCap, 0.005f, null, 0.28f),
-                ["Mat_WoodLathi"] = new MatDef(Palette.ChaiWood, 0.004f, null, 0.22f),
-                ["Mat_Terracotta"] = new MatDef(Palette.Terracotta, 0.0045f, null, 0.24f),
-                ["Mat_CowCream"] = new MatDef(Palette.CowCream, 0.006f, null, 0.28f),
-                ["Mat_CowSpot"] = new MatDef(Palette.CowSpot, 0.004f, null, 0.20f),
-                ["Mat_CowPink"] = new MatDef(Palette.CowPink, 0.0045f, null, 0.26f),
-                ["Mat_Marigold"] = new MatDef(Palette.MarigoldGold, 0.004f, Palette.MarigoldGold * 0.18f, 0.35f),
-
-                // Trains
-                ["Mat_VB_Body"] = new MatDef(Palette.CreamBand, 0.008f, null, 0.26f),
-                ["Mat_VB_Stripe"] = new MatDef(Palette.RailwayBlue, 0.006f, null, 0.32f),
-                ["Mat_VB_Visor"] = new MatDef(Palette.ShadowIndigo, 0.005f, null, 0.35f),
-                ["Mat_VB_NoseBand"] = new MatDef(Palette.SaffronAccent, 0.006f, null, 0.35f),
-                ["Mat_ICFBlue"] = new MatDef(Palette.RailwayBlue, 0.008f, null, 0.28f),
-                ["Mat_RajdhaniRed"] = new MatDef(Palette.RajdhaniRed, 0.008f, null, 0.28f),
-                ["Mat_CreamBand"] = new MatDef(Palette.CreamBand, 0.005f, null, 0.22f),
-                ["Mat_GoldStripe"] = new MatDef(Palette.MarigoldGold, 0.004f, null, 0.32f),
-                ["Mat_SteelGrey"] = new MatDef(Palette.SteelSilver, 0.007f, null, 0.25f),
-                ["Mat_MaroonBand"] = new MatDef(Palette.MumbaiMaroon, 0.006f, null, 0.28f),
-                ["Mat_HazardYellow"] = new MatDef(Palette.StationYellow, 0.0055f, Palette.StationYellow * 0.12f, 0.30f),
-                ["Mat_RoofGrey"] = new MatDef(Palette.GalvanizedSteel, 0.007f, null, 0.22f),
-                ["Mat_WindowDark"] = new MatDef(Palette.ShadowIndigo, 0.002f, null, 0.30f),
-                ["Mat_BogieDark"] = new MatDef(Palette.BogieDark, 0.004f, null, 0.16f),
-                ["Mat_SteelBar"] = new MatDef(Palette.SteelSilver, 0.002f, null, 0.20f),
-                ["Mat_HeadlightGlow"] = new MatDef(Palette.HeadlightGlow, 0.002f, Palette.HeadlightGlow * 1.9f, 0.40f),
-                ["Mat_TailRed"] = new MatDef(Palette.RajdhaniRed, 0.002f, Palette.RajdhaniRed * 1.4f, 0.30f),
-
-                // Environment & PowerUps
-                ["Mat_Ballast"] = new MatDef(Palette.TrackBallast, 0.0f, null, 0.05f),
-                ["Mat_Sleeper"] = new MatDef(Palette.SleeperConcrete, 0.0f, null, 0.10f),
-                ["Mat_SteelRail"] = new MatDef(Palette.SteelRail, 0.0f, null, 0.22f),
-                ["Mat_Platform"] = new MatDef(Palette.PlatformConcrete, 0.004f, null, 0.14f),
-                ["Mat_CanopyBlue"] = new MatDef(Palette.RailwayBlue, 0.006f, null, 0.24f),
-                ["Mat_Saffron"] = new MatDef(Palette.SaffronAccent, 0.0065f, null, 0.32f),
-                ["Mat_RedBar"] = new MatDef(Palette.RajdhaniRed, 0.006f, null, 0.28f),
-                ["Mat_Sandstone"] = new MatDef(Palette.SandstoneWarm, 0.0f, null, 0.18f),
-                ["Mat_SandstoneDark"] = new MatDef(Palette.SandstoneDeep, 0.0f, null, 0.16f),
-                ["Mat_Galvanized"] = new MatDef(Palette.GalvanizedSteel, 0.005f, null, 0.22f),
-                ["Mat_Wood"] = new MatDef(Palette.ChaiWood, 0.005f, null, 0.18f),
-                ["Mat_GoldCoin"] = new MatDef(Palette.CoinGold, 0.005f, Palette.CoinGold * 0.55f, 0.42f),
-                ["Mat_GoldRim"] = new MatDef(Palette.CoinRim, 0.005f, Palette.CoinRim * 0.35f, 0.35f),
-                ["Mat_AutoGreen"] = new MatDef(Palette.AutoGreen, 0.0065f, null, 0.32f),
-                ["Mat_Brass"] = new MatDef(Palette.MarigoldGold, 0.0055f, Palette.MarigoldGold * 0.25f, 0.38f),
-                ["Mat_White"] = new MatDef(Palette.CreamBand, 0.0045f, Palette.HeadlightGlow * 1.1f, 0.30f),
-                ["Mat_GlowCyan"] = new MatDef(Palette.GlowCyan, 0.0045f, Palette.GlowCyan * 1.85f, 0.45f),
-
-                // Extra Shadow Blob
-                ["Mat_ShadowBlob"] = new MatDef(Palette.ShadowIndigo, 0.0f, null, 0.0f, 0.5f)
-            };
-
-            var mats = new Dictionary<string, Material>();
-            foreach (var kv in defs)
-            {
-                string matPath = $"Assets/Materials/{kv.Key}.mat";
-                var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-                if (mat == null)
-                {
-                    mat = new Material(toonShader);
-                    AssetDatabase.CreateAsset(mat, matPath);
-                }
-                else
-                {
-                    mat.shader = toonShader;
-                }
-
-                mat.SetColor("_BaseColor", kv.Value.baseColor);
-                mat.SetColor("_ShadowTint", Palette.ShadowToonTint);
-                mat.SetColor("_OutlineColor", Palette.ShadowIndigo);
-                mat.SetFloat("_OutlineWidth", kv.Value.outlineWidth);
-                mat.SetColor("_RimColor", Palette.SunWarmLight);
-                mat.SetFloat("_RimPower", 3.4f);
-                mat.SetFloat("_RimStrength", kv.Value.rimStrength);
-                mat.SetColor("_EmissionColor", kv.Value.emission);
-                mat.SetFloat("_ToonThreshold", kv.Value.threshold);
-                mat.SetFloat("_ToonSmooth", 0.035f);
-                mat.enableInstancing = true;
-                EditorUtility.SetDirty(mat);
-                mats[kv.Key] = mat;
-            }
-            return mats;
+            SansadTextureImporter.ConfigureAllProjectTextures();
+            return SansadPBRSetup.BuildAndUpdateAllMaterials();
         }
 
         private static void RemapAllFbxMaterials(Dictionary<string, Material> mats)
@@ -459,7 +362,7 @@ namespace SansadSurfers.EditorTools
             }
 
             // Side apron ground slabs wide enough to dissolve cleanly into horizon haze
-            var groundApronMat = mats["Mat_SandstoneDark"];
+            var groundApronMat = mats.ContainsKey("Mat_DesertGround") ? mats["Mat_DesertGround"] : mats["Mat_SandstoneDark"];
             foreach (float sideX in new[] { -47f, 47f })
             {
                 var apron = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -538,6 +441,23 @@ namespace SansadSurfers.EditorTools
                 if (firstPlatform == null) firstPlatform = plat;
             }
 
+            if (firstPlatform != null)
+            {
+                var boardFace = firstPlatform.transform.Find("StationBoardFace")
+                    ?? firstPlatform.transform.Find("StationBoardPivot/StationBoardFace");
+                if (boardFace != null)
+                {
+                    chunk.stationBoardRenderer = boardFace.GetComponent<Renderer>();
+                    chunk.stationSignMaterials = new[]
+                    {
+                        mats.ContainsKey("Mat_StationSign_0") ? mats["Mat_StationSign_0"] : mats["Mat_StationSign"],
+                        mats.ContainsKey("Mat_StationSign_1") ? mats["Mat_StationSign_1"] : mats["Mat_StationSign"],
+                        mats.ContainsKey("Mat_StationSign_2") ? mats["Mat_StationSign_2"] : mats["Mat_StationSign"],
+                        mats.ContainsKey("Mat_StationSign_3") ? mats["Mat_StationSign_3"] : mats["Mat_StationSign"],
+                    };
+                }
+            }
+
             // Chai Tapri stall on left platform
             var tapriSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Environment/Env_ChaiTapri.fbx");
             var tapri = (GameObject)PrefabUtility.InstantiatePrefab(tapriSrc);
@@ -547,35 +467,24 @@ namespace SansadSurfers.EditorTools
             tapri.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             ApplyMaterials(tapri, mats);
 
-            // Station Nameboard TextMeshes sitting cleanly inside the yellow frame
+            // Station Nameboard TextMeshes kept inactive visually because StationBoardFace carries high-res baked bilingual artwork
             var uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var enGo = new GameObject("StationSignText_EN");
             enGo.transform.SetParent(stationGroup.transform, false);
-            enGo.transform.localPosition = new Vector3(-7.26f, 2.84f, 11.40f);
-            enGo.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
-            enGo.transform.localScale = new Vector3(0.054f, 0.054f, 0.054f);
+            enGo.transform.localPosition = new Vector3(-6.0f, 2.84f, 6.6f);
+            enGo.SetActive(false);
             var enMesh = enGo.AddComponent<TextMesh>();
             enMesh.text = "SANSAD JUNCTION";
             enMesh.font = uiFont;
-            enMesh.fontSize = 36;
-            enMesh.fontStyle = FontStyle.Bold;
-            enMesh.alignment = TextAlignment.Center;
-            enMesh.anchor = TextAnchor.MiddleCenter;
-            enMesh.color = Palette.UIInkDark;
             chunk.stationSignText = enMesh;
 
             var hiGo = new GameObject("StationSignText_HI");
             hiGo.transform.SetParent(stationGroup.transform, false);
-            hiGo.transform.localPosition = new Vector3(-7.26f, 2.52f, 11.40f);
-            hiGo.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
-            hiGo.transform.localScale = new Vector3(0.044f, 0.044f, 0.044f);
+            hiGo.transform.localPosition = new Vector3(-6.0f, 2.52f, 6.6f);
+            hiGo.SetActive(false);
             var hiMesh = hiGo.AddComponent<TextMesh>();
             hiMesh.text = "CHAI EXPRESS WAY";
             hiMesh.font = uiFont;
-            hiMesh.fontSize = 32;
-            hiMesh.alignment = TextAlignment.Center;
-            hiMesh.anchor = TextAnchor.MiddleCenter;
-            hiMesh.color = Palette.MumbaiMaroon;
             chunk.stationSignHindiText = hiMesh;
 
             // Cameo Gaiyya Cow cheering on the platform edge
@@ -643,23 +552,23 @@ namespace SansadSurfers.EditorTools
 
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.overrideState = true;
-            tone.mode.value = TonemappingMode.Neutral;
+            tone.mode.value = TonemappingMode.ACES;
 
             var bloom = profile.Add<Bloom>(true);
             bloom.threshold.overrideState = true;
             bloom.threshold.value = 1.05f;
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.36f;
+            bloom.intensity.value = 0.28f;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.62f;
+            bloom.scatter.value = 0.58f;
 
             var colorAdj = profile.Add<ColorAdjustments>(true);
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = 0.10f;
+            colorAdj.postExposure.value = 0.08f;
             colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 14f;
+            colorAdj.saturation.value = 10f;
             colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 8f;
+            colorAdj.contrast.value = 10f;
 
             var vig = profile.Add<Vignette>(true);
             vig.color.overrideState = true;
@@ -675,28 +584,8 @@ namespace SansadSurfers.EditorTools
 
         private static Material CreateSkyMaterial()
         {
-            string path = "Assets/Materials/Sky_SansadDay.mat";
-            Shader skyShader = Shader.Find("SansadSurfers/SkyGradient");
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(skyShader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            else
-            {
-                mat.shader = skyShader;
-            }
-            mat.SetColor("_ZenithColor", Palette.SkyZenith);
-            mat.SetColor("_MidColor", Palette.SkyMid);
-            mat.SetColor("_HorizonColor", Palette.SkyHorizon);
-            mat.SetColor("_GroundColor", Palette.SandstoneWarm);
-            mat.SetColor("_SunColor", Palette.SunWarmLight);
-            Vector3 sunDir = (Quaternion.Euler(42f, -34f, 0f) * Vector3.back).normalized;
-            mat.SetVector("_SunDirection", new Vector4(sunDir.x, sunDir.y, sunDir.z, 0f));
-            mat.SetFloat("_SunSize", 0.08f);
-            EditorUtility.SetDirty(mat);
-            return mat;
+            SansadPBRSetup.UpdateSkyMaterial();
+            return AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Sky_SansadDay.mat");
         }
 
         private static void BuildMainScene(
@@ -852,11 +741,21 @@ namespace SansadSurfers.EditorTools
             var camRig = camGo.AddComponent<CameraRigController>();
             camRig.target = runnerGo.transform;
 
-            // Curved World Controller & VFX Pool & AudioManager
+            // Curved World Controller, Reflection Probe & VFX Pool & AudioManager
             var sysGo = new GameObject("GameSystems");
             var curved = sysGo.AddComponent<CurvedWorldController>();
             curved.followTarget = runnerGo.transform;
             var vfx = sysGo.AddComponent<VfxPool>();
+            var probe = sysGo.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+            probe.cullingMask = 0; // Skybox reflection only -> zero scene re-render overhead
+            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            probe.resolution = 128;
+            probe.size = new Vector3(1000f, 1000f, 1000f);
+            probe.importance = 1;
+            WorldLighting.Apply();
 
             var audioGo = new GameObject("AudioManager");
             var audioMgr = audioGo.AddComponent<AudioManager>();

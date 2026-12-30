@@ -11,6 +11,7 @@
 /Assets/AssetStoreTools*
 /Assets/Captures/
 /AgentScripts/
+/scratch_cache/
 
 # IDE & build artifacts
 /.vs/

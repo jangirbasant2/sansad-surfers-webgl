@@ -64,7 +64,11 @@ namespace SansadSurfers.EditorTools
                     ? n.StartsWith("StationPlatform_") || n == "ChaiTapri"
                     : n.StartsWith("TrackSeg_") || n.StartsWith("OHE_Gantry_");
                 if (!include) continue;
-                sources.AddRange(child.GetComponentsInChildren<MeshRenderer>(true));
+                foreach (var r in child.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (station && r.name.StartsWith("StationBoardFace")) continue;
+                    sources.Add(r);
+                }
             }
             var parts = new Dictionary<Material, List<CombineInstance>>();
             foreach (var renderer in sources)

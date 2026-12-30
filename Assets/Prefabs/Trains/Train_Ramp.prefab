@@ -44,9 +44,9 @@ GameObject:
   - component: {fileID: 131996365434137059}
   - component: {fileID: 8046474818064666828}
   - component: {fileID: 3360682752319727662}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Col_RampSlope
-  m_TagString: Untagged
+  m_TagString: Ramp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -98,7 +98,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 3
   headlineCause: an express boarding ramp
 --- !u!1001 &8020615898163840575

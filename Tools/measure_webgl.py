@@ -98,7 +98,8 @@ def main():
             assert ["lane", 1] in events, "Lane input was not observed"
             assert ["jump", 1] in events, "Jump input was not observed"
             assert any(kind == "coins" for kind, _ in events), "Coin pickup was not observed"
-            assert ["state", 3] in events and events[-1] == ["state", 1], "Crash and retry were not observed"
+            state_events = [e for e in events if e[0] == "state"]
+            assert ["state", 3] in state_events and state_events[-1] == ["state", 1], "Crash and retry were not observed"
             assert not errors, "Browser errors were recorded"
             browser.close()
     finally:

@@ -1,6 +1,17 @@
-# PlayMode results
+# Test results
 
-Unity 6000.3.31f1 batchmode completed the collision and pacing suite with **12/12 passed**.
+Unity 6000.3.31f1 batchmode completed both suites cleanly after the Realism PBR, Web Audio, and WebGL fixes:
+
+## EditMode (4/4 passed)
+
+| Test | Result |
+|---|---|
+| CharacterRoster_HasAtLeast4ParodyCharactersAndZeroRealNames | Passed |
+| MaterialsAndPrefabs_HaveValidShadersAndBaseMaps | Passed |
+| Palette_ParsesNonEmptyDistinctColors | Passed |
+| SaveData_UnlockAndPersist_WorksAndChecksCoins | Passed |
+
+## PlayMode (12/12 passed)
 
 | Test | Result |
 |---|---|
@@ -17,4 +28,4 @@ Unity 6000.3.31f1 batchmode completed the collision and pacing suite with **12/1
 | Pace_StartsSlowAndEasesToCap | Passed |
 | Guide_ShowsDevicePromptsAndDismissesIndividually | Passed |
 
-The allocation test reported 0 managed bytes for 1,000 isolated runner simulation steps. The six collision and retry cases all passed.
+The allocation test reported 0 managed bytes for 1,000 isolated runner simulation steps. All six core collision, coin, roof, shield, and retry cases passed.

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using SansadSurfers.Core;
 
 namespace SansadSurfers.World
 {
@@ -12,6 +11,8 @@ namespace SansadSurfers.World
         public GameObject cowCameo;
         public TextMesh stationSignText;
         public TextMesh stationSignHindiText;
+        public Renderer stationBoardRenderer;
+        public Material[] stationSignMaterials;
         public GameObject[] sceneryVariants;
         public GameObject[] sceneryDetails;
         [System.NonSerialized] public int SceneryIndex;
@@ -34,6 +35,18 @@ namespace SansadSurfers.World
         {
             if (stationGroup != null) stationGroup.SetActive(hasStation);
             if (cowCameo != null) cowCameo.SetActive(hasStation && showCow);
+            if (hasStation && stationBoardRenderer != null)
+            {
+                int row = 0;
+                if (!string.IsNullOrEmpty(engName))
+                {
+                    if (engName.Contains("JUMLA")) row = 1;
+                    else if (engName.Contains("CHAI")) row = 2;
+                    else if (engName.Contains("SAMOSA") || engName.Contains("LOKTANTRA")) row = 3;
+                }
+                if (stationSignMaterials != null && row < stationSignMaterials.Length && stationSignMaterials[row] != null)
+                    stationBoardRenderer.sharedMaterial = stationSignMaterials[row];
+            }
             if (hasStation && stationSignText != null) stationSignText.text = engName;
             if (hasStation && stationSignHindiText != null) stationSignHindiText.text = hiName;
         }

@@ -16,6 +16,7 @@ namespace SansadSurfers.World
         {
             Shader spriteShader = Shader.Find("Sprites/Default");
             if (spriteShader == null) spriteShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (spriteShader == null) spriteShader = Shader.Find("SansadSurfers/PBRCurved");
             _particleMat = new Material(spriteShader);
             _particleMat.color = Color.white;
             _particleMat.mainTexture = CreateSoftDiscTexture();

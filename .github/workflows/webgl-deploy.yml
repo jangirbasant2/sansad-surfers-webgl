@@ -19,6 +19,8 @@ jobs:
   build-webgl:
     name: Build Unity 6.3 WebGL
     runs-on: ubuntu-latest
+    outputs:
+      has_license: ${{ steps.check_license.outputs.has_license }}
     steps:
       - name: Checkout repository with LFS
         uses: actions/checkout@v4
@@ -71,7 +73,7 @@ jobs:
   deploy-pages:
     name: Deploy to GitHub Pages
     needs: build-webgl
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !failure() && !cancelled() && needs.build-webgl.outputs.has_license == 'true' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

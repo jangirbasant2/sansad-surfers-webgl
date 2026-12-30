@@ -18,21 +18,40 @@ namespace SansadSurfers.EditorTools
             foreach (string g in guids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(g);
+                if (path.StartsWith("Assets/Audio/Resources/Comedy/", StringComparison.OrdinalIgnoreCase) ||
+                    path.StartsWith("Assets/Audio/CustomDeathMemes/", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 var imp = AssetImporter.GetAtPath(path) as AudioImporter;
                 if (imp == null) continue;
 
                 bool isMusic = path.EndsWith("bgm_sansad_express.wav", StringComparison.OrdinalIgnoreCase);
-                bool isLoop = isMusic || path.EndsWith("sfx_track_clack.wav", StringComparison.OrdinalIgnoreCase);
+                bool isLongOrAmbient =
+                    path.EndsWith("sfx_track_clack.wav", StringComparison.OrdinalIgnoreCase) ||
+                    path.EndsWith("sfx_train_horn.wav", StringComparison.OrdinalIgnoreCase) ||
+                    path.EndsWith("sfx_guard_whistle.wav", StringComparison.OrdinalIgnoreCase) ||
+                    path.EndsWith("sfx_auto_break.wav", StringComparison.OrdinalIgnoreCase) ||
+                    path.EndsWith("sfx_gameover_stinger.wav", StringComparison.OrdinalIgnoreCase) ||
+                    path.EndsWith("amb_chai_bell.wav", StringComparison.OrdinalIgnoreCase);
 
                 imp.forceToMono = !isMusic;
                 imp.loadInBackground = false;
                 imp.ambisonic = false;
 
                 var settings = imp.defaultSampleSettings;
-                settings.loadType = isMusic ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                settings.loadType = (isMusic || isLongOrAmbient)
+                    ? AudioClipLoadType.CompressedInMemory
+                    : AudioClipLoadType.DecompressOnLoad;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
-                settings.quality = isMusic ? 0.65f : 0.72f;
-                settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                settings.quality = isMusic ? 0.55f : (isLongOrAmbient ? 0.52f : 0.62f);
+                if (isMusic)
+                {
+                    settings.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                }
+                else
+                {
+                    settings.sampleRateSetting = AudioSampleRateSetting.OverrideSampleRate;
+                    settings.sampleRateOverride = 32000;
+                }
                 imp.defaultSampleSettings = settings;
                 imp.SetOverrideSampleSettings("WebGL", settings);
                 imp.SaveAndReimport();
@@ -78,6 +97,16 @@ namespace SansadSurfers.EditorTools
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             return $"Configured {configured} AudioClips (WebGL Vorbis) and wired all AudioManager slots in Main.unity.";
+        }
+
+        [MenuItem("Tools/Sansad Surfers/Apply Phase 3 WebGL Budgets")]
+        public static void ApplyWebGLAudioAndTextureBudgets()
+        {
+            string texSummary = SansadTextureImporter.ConfigureAllProjectTextures();
+            string audioSummary = ConfigureAndWireAudio();
+            DeathAudioSetup.RefreshMapping();
+            WebOptimizer.ApplyWebReleaseSettings();
+            Debug.Log($"[Phase3Budgets] {texSummary} | {audioSummary}");
         }
 
         private static AudioClip LoadClip(string fileBase)

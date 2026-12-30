@@ -1,8 +1,8 @@
 {
-  "frames": 29,
-  "average_fps": 2.89,
-  "minimum_instantaneous_fps": 2.73,
-  "p95_frame_ms": 366.7,
+  "frames": 28,
+  "average_fps": 2.71,
+  "minimum_instantaneous_fps": 2.4,
+  "p95_frame_ms": 383.3,
   "errors": [],
   "telemetry": {
     "state": 1,
@@ -19,12 +19,36 @@
         1
       ],
       [
+        "guide",
+        1
+      ],
+      [
+        "pace",
+        800
+      ],
+      [
+        "hintDismiss",
+        0
+      ],
+      [
         "lane",
+        1
+      ],
+      [
+        "hintDismiss",
         1
       ],
       [
         "jump",
         1
+      ],
+      [
+        "guide",
+        0
+      ],
+      [
+        "hintDismiss",
+        0
       ],
       [
         "lane",
@@ -39,12 +63,44 @@
         2
       ],
       [
+        "coins",
+        3
+      ],
+      [
+        "coins",
+        4
+      ],
+      [
+        "pose",
+        9
+      ],
+      [
+        "death",
+        1
+      ],
+      [
         "state",
         3
       ],
       [
+        "audio",
+        1
+      ],
+      [
+        "clipReady",
+        1
+      ],
+      [
         "state",
         1
+      ],
+      [
+        "playback",
+        3
+      ],
+      [
+        "pace",
+        800
       ],
       [
         "coins",
@@ -67,14 +123,46 @@
         5
       ],
       [
+        "pose",
+        9
+      ],
+      [
+        "death",
+        1
+      ],
+      [
         "state",
+        3
+      ],
+      [
+        "audio",
+        1
+      ],
+      [
+        "clipReady",
+        1
+      ],
+      [
+        "playback",
         3
       ],
       [
         "state",
         1
+      ],
+      [
+        "pace",
+        800
       ]
-    ]
+    ],
+    "guide": 0,
+    "pace": 800,
+    "hintDismiss": 0,
+    "pose": 9,
+    "death": 1,
+    "audio": 1,
+    "clipReady": 1,
+    "playback": 3
   },
   "canvas": {
     "width": 1280,

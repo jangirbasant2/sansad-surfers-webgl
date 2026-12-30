@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 6255699601915829312}
   - component: {fileID: 5613872657676066729}
   - component: {fileID: 1450651082263510369}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Col_TrainSide
-  m_TagString: Untagged
+  m_TagString: Train
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -65,7 +65,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 1
   headlineCause: a crowded Mumbai Local EMU
 --- !u!1 &2853887452649975653
@@ -77,6 +77,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7133239679578378451}
+  - component: {fileID: 9217946511765078241}
   - component: {fileID: 1280537024955447993}
   m_Layer: 0
   m_Name: Train_MumbaiLocal
@@ -104,6 +105,33 @@ Transform:
   - {fileID: 1831764969972579313}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &9217946511765078241
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2853887452649975653}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!114 &1280537024955447993
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -115,7 +143,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 34387d2060943f149ba8989a29e8e837, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.TrainMover
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.TrainMover
   isMoving: 0
   moveSpeed: 12
   activationDistance: 120
@@ -132,9 +160,9 @@ GameObject:
   - component: {fileID: 1831764969972579313}
   - component: {fileID: 8773334148239955662}
   - component: {fileID: 9038428197228886369}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Col_TrainRoof
-  m_TagString: Untagged
+  m_TagString: Train
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -186,7 +214,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 2
   headlineCause: a crowded Mumbai Local EMU
 --- !u!1 &8423234364877909510
@@ -200,9 +228,9 @@ GameObject:
   - component: {fileID: 8965058415388107985}
   - component: {fileID: 7049990814001566312}
   - component: {fileID: 6114181039213001252}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Col_TrainFront
-  m_TagString: Untagged
+  m_TagString: Train
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -254,7 +282,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 044af24c182006d42896f30ed6277ffd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SansadSurfers.World.ObstacleCollider
+  m_EditorClassIdentifier: SansadSurfers.Runtime::SansadSurfers.World.ObstacleCollider
   kind: 0
   headlineCause: a crowded Mumbai Local EMU
 --- !u!1001 &4009614615081382115

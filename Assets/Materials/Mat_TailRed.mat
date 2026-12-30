@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mat_TailRed
-  m_Shader: {fileID: 4800000, guid: 13ee8d21e58c1dd42a6f8515d34f75d5, type: 3}
+  m_Shader: {fileID: 4800000, guid: 40b50af6d3e774842bba61a0d040d597, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -17,7 +17,8 @@ Material:
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
+  stringTagMap:
+    RenderType: Opaque
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -27,16 +28,39 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 0
+    - _Cull: 2
+    - _Cutoff: 0.42
+    - _Metallic: 0.1
+    - _OcclusionStrength: 1
     - _OutlineWidth: 0.002
-    - _RimPower: 3.4
-    - _RimStrength: 0.3
+    - _RimPower: 4
+    - _RimStrength: 0.25
+    - _Smoothness: 0.8
     - _ToonSmooth: 0.035
     - _ToonThreshold: 0.06
+    - _TriplanarScale: 0.35
+    - _UseBoxProjection: 0
+    - _UseNormalMap: 0
+    - _UseORM: 0
     m_Colors:
     - _BaseColor: {r: 0.76862746, g: 0.16862746, b: 0.19215687, a: 1}
-    - _EmissionColor: {r: 1.0760784, g: 0.23607844, b: 0.2690196, a: 1.4}
+    - _EmissionColor: {r: 1.1529412, g: 0.2529412, b: 0.2882353, a: 1.5}
     - _OutlineColor: {r: 0.1764706, g: 0.19215687, b: 0.32941177, a: 1}
     - _RimColor: {r: 1, g: 0.9411765, b: 0.83137256, a: 1}
     - _ShadowTint: {r: 0.41960785, g: 0.44705883, b: 0.61960787, a: 1}

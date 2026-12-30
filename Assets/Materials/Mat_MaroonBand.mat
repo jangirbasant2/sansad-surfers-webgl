@@ -8,32 +8,58 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mat_MaroonBand
-  m_Shader: {fileID: 4800000, guid: 13ee8d21e58c1dd42a6f8515d34f75d5, type: 3}
+  m_Shader: {fileID: 4800000, guid: 40b50af6d3e774842bba61a0d040d597, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _USENORMALMAP_ON
+  - _USEORM_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
+  stringTagMap:
+    RenderType: Opaque
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 3bb22282e010f9a4789031a19a3b9e3b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 52c9358f63e10c34fbf0b9ab5796628e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
         m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 2800000, guid: 45bb1a49b9fb09e4eb718666991867cc, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 0.65
+    - _Cull: 2
+    - _Cutoff: 0.42
+    - _Metallic: 0.2
+    - _OcclusionStrength: 0.85
     - _OutlineWidth: 0.006
-    - _RimPower: 3.4
-    - _RimStrength: 0.28
+    - _RimPower: 4
+    - _RimStrength: 0.14
+    - _Smoothness: 0.55
     - _ToonSmooth: 0.035
     - _ToonThreshold: 0.06
+    - _TriplanarScale: 0.35
+    - _UseBoxProjection: 0
+    - _UseNormalMap: 1
+    - _UseORM: 1
     m_Colors:
     - _BaseColor: {r: 0.4862745, g: 0.13333334, b: 0.23137255, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

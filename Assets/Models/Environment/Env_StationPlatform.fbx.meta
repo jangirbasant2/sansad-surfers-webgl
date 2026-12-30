@@ -39,6 +39,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Mat_SandstoneDark
     second: {fileID: 2100000, guid: 5676ee494848bfd4f8721d3c38841bd9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_StationSign
+    second: {fileID: 2100000, guid: 46002b9bd96b6b745aa33206b32e73b0, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -70,7 +75,7 @@ ModelImporter:
   meshes:
     lODScreenPercentages: []
     globalScale: 1
-    meshCompression: 2
+    meshCompression: 1
     addColliders: 0
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
